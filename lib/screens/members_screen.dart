@@ -28,22 +28,6 @@ class MembersScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Manage Members',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: BrandColor.brand1,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Manage the people who have access to your business.',
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey,
-              ),
-            ),
             const SizedBox(height: 24),
             Expanded(
               child: Center(

@@ -28,22 +28,6 @@ class CategoriesScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Manage Categories',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: BrandColor.brand1,
-              ),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'Organize your income and expenses into categories.',
-              style: TextStyle(
-                fontSize: 13,
-                color: Colors.grey,
-              ),
-            ),
             const SizedBox(height: 24),
             Expanded(
               child: Center(
