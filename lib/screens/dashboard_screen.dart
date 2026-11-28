@@ -1,15 +1,15 @@
-
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'business_settings_screen.dart';
-import 'categories_screen.dart';
-import 'members_screen.dart';
-import 'account_profile_screen.dart';
-
 import '../constants/color.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
+import '../widgets/custom_header.dart';
 import '../widgets/custome_graph.dart';
+import '../widgets/dashboard_drawer.dart';
+import '../widgets/transaction_card.dart';
+import 'business_settings_screen.dart';
+import 'projects_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -18,9 +18,11 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
-  int _currentIndex = 0;
+class _DashboardScreenState extends State<DashboardScreen>
+    with SingleTickerProviderStateMixin {
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  int _currentIndex = 0;
   String selectedBusiness = 'Sylvorn Labs';
 
   final List<String> businesses = [
@@ -73,154 +75,217 @@ class _DashboardScreenState extends State<DashboardScreen> {
     {'month': 'Jun', 'income': 0.85, 'expense': 0.4},
   ];
 
-  // NAVIGATE TO DRAWER SCREENS
-  void openPage(Widget page) {
-    Navigator.pop(context);
+  late AnimationController _pageAnimController;
+  late Animation<double> _pageOpacity;
+  late Animation<Offset> _pageSlide;
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => page,
-      ),
+  @override
+  void initState() {
+    super.initState();
+    _pageAnimController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
     );
+    _pageOpacity = CurvedAnimation(
+      parent: _pageAnimController,
+      curve: Curves.easeOut,
+    );
+    _pageSlide = Tween<Offset>(
+      begin: const Offset(0, 0.04),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _pageAnimController,
+      curve: Curves.easeOut,
+    ));
+    _pageAnimController.forward();
   }
 
-  // RIGHT SIDE DRAWER
-  Widget buildEndDrawer() {
-    return Drawer(
-      width: MediaQuery.of(context).size.width * 0.78,
-      backgroundColor: Colors.white,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // DRAWER HEADER
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  Container(
-                    width: 45,
-                    height: 45,
-                    decoration: BoxDecoration(
-                      color: BrandColor.brand1,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.account_balance_wallet,
-                      color: Colors.white,
-                      size: 24,
+  @override
+  void dispose() {
+    _pageAnimController.dispose();
+    super.dispose();
+  }
+
+  void _onNavTap(int index) {
+    if (index == _currentIndex) return;
+    _pageAnimController.forward(from: 0);
+    setState(() => _currentIndex = index);
+  }
+
+  late final List<Widget> _screens = [
+    _buildDashboardBody(),
+    ProjectsScreen(
+      onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
+    ),
+    const _PlaceholderScreen(
+      label: 'Wallet',
+      icon: Icons.account_balance_wallet_rounded,
+    ),
+    const _PlaceholderScreen(
+      label: 'Members',
+      icon: Icons.group_rounded,
+    ),
+  ];
+
+  Widget _buildDashboardBody() {
+    return ColoredBox(
+      color: BrandColor.brand1,
+      child: Column(
+        children: [
+          // HEADER & TOTAL BALANCE
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(28),
+              ),
+            ),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CustomHeader(
+                  businessName: selectedBusiness,
+                  businesses: businesses,
+                  onBusinessChanged: (value) {
+                    setState(() => selectedBusiness = value);
+                  },
+                  onLogoTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const BusinessSettingsScreen(),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      selectedBusiness,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: BrandColor.brand1,
+                  onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
+                ),
+
+                const SizedBox(height: 16),
+
+                const Text(
+                  'Total Balance',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Gray_palette.gray11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+
+                const SizedBox(height: 4),
+
+                const Text(
+                  '\$18,099.50',
+                  style: TextStyle(
+                    fontSize: 34,
+                    fontWeight: FontWeight.w900,
+                    color: BrandColor.brand1,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+
+                const SizedBox(height: 14),
+
+                CustomeGraph(chartData: chartData),
+              ],
+            ),
+          ),
+
+          // INCOME AND EXPENSE BUTTONS
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: BrandColor.brand6,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: const Size(double.infinity, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
                       ),
                     ),
+                    icon: const Icon(CupertinoIcons.chevron_down_circle, size: 20),
+                    label: const Text(
+                      'Income',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: BrandColor.brand11,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      minimumSize: const Size(double.infinity, 48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    icon: const Icon(CupertinoIcons.chevron_up_circle, size: 20),
+                    label: const Text(
+                      'Expense',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // RECENT TRANSACTIONS
+          Expanded(
+            child: Container(
+              width: double.infinity,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(28),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Recent Transactions',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: BrandColor.brand1,
+                        ),
+                      ),
+                      Icon(Icons.chevron_right, color: BrandColor.brand1),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: BouncingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.only(bottom: 20),
+                      itemCount: transactions.length,
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 12),
+                      itemBuilder: (context, index) =>
+                          TransactionCard(tx: transactions[index]),
+                    ),
                   ),
                 ],
               ),
             ),
-
-            const Divider(),
-
-            // MANAGEMENT SECTION
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 18, 20, 10),
-              child: Text(
-                'MANAGEMENT',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey,
-                  letterSpacing: 1,
-                ),
-              ),
-            ),
-
-            // CATEGORIES
-            ListTile(
-              leading: const Icon(
-                Icons.category_outlined,
-                color: BrandColor.brand1,
-              ),
-              title: const Text('Categories'),
-              trailing: const Icon(Icons.chevron_right, size: 20),
-              onTap: () {
-                openPage(const CategoriesScreen());
-              },
-            ),
-
-            // MEMBERS
-            ListTile(
-              leading: const Icon(
-                Icons.people_outline,
-                color: BrandColor.brand1,
-              ),
-              title: const Text('Members'),
-              trailing: const Icon(Icons.chevron_right, size: 20),
-              onTap: () {
-                openPage(const MembersScreen());
-              },
-            ),
-
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Divider(),
-            ),
-
-            // PERSONAL SECTION
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 10),
-              child: Text(
-                'PERSONAL',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.grey,
-                  letterSpacing: 1,
-                ),
-              ),
-            ),
-
-            // ACCOUNT / PROFILE
-            ListTile(
-              leading: const Icon(
-                Icons.person_outline,
-                color: BrandColor.brand1,
-              ),
-              title: const Text('Account / Profile'),
-              trailing: const Icon(Icons.chevron_right, size: 20),
-              onTap: () {
-                openPage(const AccountProfileScreen());
-              },
-            ),
-
-            const Spacer(),
-
-            const Divider(),
-
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                '$selectedBusiness • Expense Tracker',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey.shade600,
-                ),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -234,421 +299,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
         statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
+        key: _scaffoldKey,
         backgroundColor: Colors.white,
-
-        // RIGHT SIDE DRAWER
-        endDrawer: buildEndDrawer(),
-
+        endDrawer: const DashboardDrawer(),
         body: SafeArea(
-          child: ColoredBox(
-            color: BrandColor.brand1,
-            child: Column(
-              children: [
-                // HEADER AND TOTAL BALANCE
-                Container(
-                  width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.vertical(
-                      bottom: Radius.circular(28),
-                    ),
-                  ),
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // HEADER
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // BUSINESS ICON AND DETAILS
-                          Row(
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: BrandColor.brand1,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: InkWell(
-                                  borderRadius: BorderRadius.circular(12),
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            BusinessSettingsScreen(),
-                                      ),
-                                    );
-                                  },
-                                  child: const Center(
-                                    child: Icon(
-                                      Icons.account_balance_wallet,
-                                      color: Colors.white,
-                                      size: 22,
-                                    ),
-                                  ),
-                                ),
-                              ),
-
-                              const SizedBox(width: 12),
-
-                              Column(
-                                crossAxisAlignment:
-                                CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        selectedBusiness,
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                          color: BrandColor.brand1,
-                                        ),
-                                      ),
-
-                                      const SizedBox(width: 4),
-
-                                      PopupMenuButton<String>(
-                                        padding: EdgeInsets.zero,
-                                        tooltip: 'Switch Business',
-                                        icon: const Icon(
-                                          Icons.arrow_drop_down,
-                                          color: BrandColor.brand1,
-                                        ),
-                                        onSelected: (String newValue) {
-                                          setState(() {
-                                            selectedBusiness = newValue;
-                                          });
-                                        },
-                                        itemBuilder:
-                                            (BuildContext context) {
-                                          return businesses.map(
-                                                (String business) {
-                                              return PopupMenuItem<String>(
-                                                value: business,
-                                                child: Row(
-                                                  children: [
-                                                    Icon(
-                                                      Icons.business,
-                                                      size: 18,
-                                                      color: business ==
-                                                          selectedBusiness
-                                                          ? BrandColor.brand1
-                                                          : Colors.grey,
-                                                    ),
-                                                    const SizedBox(width: 8),
-                                                    Text(
-                                                      business,
-                                                      style: TextStyle(
-                                                        fontWeight:
-                                                        business ==
-                                                            selectedBusiness
-                                                            ? FontWeight.bold
-                                                            : FontWeight.normal,
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              );
-                                            },
-                                          ).toList();
-                                        },
-                                      ),
-                                    ],
-                                  ),
-
-                                  const SizedBox(height: 2),
-
-                                  const Text(
-                                    'INR',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w500,
-                                      color: Gray_palette.gray7,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-
-                          // HAMBURGER MENU - TOP RIGHT
-                          Builder(
-                            builder: (context) {
-                              return IconButton(
-                                onPressed: () {
-                                  Scaffold.of(context).openEndDrawer();
-                                },
-                                icon: const Icon(
-                                  Icons.menu_outlined,
-                                  size: 25,
-                                  color: BrandColor.brand1,
-                                ),
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // TOTAL BALANCE
-                      const Text(
-                        'Total Balance',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Gray_palette.gray7,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-
-                      const SizedBox(height: 4),
-
-                      const Text(
-                        '\$18,099.50',
-                        style: TextStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w900,
-                          color: BrandColor.brand1,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-
-                      const SizedBox(height: 14),
-
-                      // GRAPH
-                      CustomeGraph(chartData: chartData),
-                    ],
-                  ),
-                ),
-
-                // INCOME AND EXPENSE BUTTONS
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 16,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: BrandColor.brand6,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            minimumSize: const Size(double.infinity, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.arrow_circle_down_outlined,
-                            size: 20,
-                          ),
-                          label: const Text(
-                            'Income',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(width: 14),
-
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () {},
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: BrandColor.brand11,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            minimumSize: const Size(double.infinity, 48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                          ),
-                          icon: const Icon(
-                            Icons.arrow_circle_up_outlined,
-                            size: 20,
-                          ),
-                          label: const Text(
-                            'Expense',
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // RECENT TRANSACTIONS
-                Expanded(
-                  child: Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(28),
-                      ),
-                    ),
-                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: const [
-                            Text(
-                              'Recent Transactions',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                color: BrandColor.brand1,
-                              ),
-                            ),
-                            Icon(
-                              Icons.chevron_right,
-                              color: BrandColor.brand1,
-                            ),
-                          ],
-                        ),
-
-                        const SizedBox(height: 14),
-
-                        // TRANSACTION LIST
-                        Expanded(
-                          child: ListView.separated(
-                            physics: const AlwaysScrollableScrollPhysics(
-                              parent: BouncingScrollPhysics(),
-                            ),
-                            padding: const EdgeInsets.only(bottom: 20),
-                            itemCount: transactions.length,
-                            separatorBuilder: (context, index) =>
-                            const SizedBox(height: 12),
-                            itemBuilder: (context, index) {
-                              final tx = transactions[index];
-                              final bool isIncome =
-                              tx['isIncome'] as bool;
-
-                              return Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: Gray_palette.gray1,
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        color: isIncome
-                                            ? BrandColor.brand6
-                                            : BrandColor.brand11,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        isIncome
-                                            ? Icons.arrow_downward
-                                            : Icons.arrow_upward,
-                                        color: Colors.white,
-                                        size: 20,
-                                      ),
-                                    ),
-
-                                    const SizedBox(width: 14),
-
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            tx['title'],
-                                            style: const TextStyle(
-                                              fontSize: 15,
-                                              fontWeight: FontWeight.w600,
-                                              color: BrandColor.brand1,
-                                            ),
-                                          ),
-
-                                          const SizedBox(height: 3),
-
-                                          Text(
-                                            '${tx['date']} • ${tx['party']}',
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Gray_palette.gray7,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-
-                                    Column(
-                                      crossAxisAlignment:
-                                      CrossAxisAlignment.end,
-                                      children: [
-                                        Text(
-                                          tx['amount'],
-                                          style: TextStyle(
-                                            fontSize: 15,
-                                            fontWeight: FontWeight.bold,
-                                            color: isIncome
-                                                ? BrandColor.brand7
-                                                : BrandColor.brand11,
-                                          ),
-                                        ),
-
-                                        const SizedBox(height: 3),
-
-                                        Text(
-                                          tx['category'],
-                                          style: const TextStyle(
-                                            fontSize: 11,
-                                            color: Gray_palette.gray7,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // BOTTOM NAVIGATION BAR
-                CustomBottomNavBar(
-                  currentIndex: _currentIndex,
-                  onTap: (index) {
-                    setState(() {
-                      _currentIndex = index;
-                    });
-                  },
-                ),
-              ],
+          bottom: false,
+          child: FadeTransition(
+            opacity: _pageOpacity,
+            child: SlideTransition(
+              position: _pageSlide,
+              child: IndexedStack(
+                index: _currentIndex,
+                children: _screens,
+              ),
             ),
           ),
         ),
+        bottomNavigationBar: CustomBottomNavBar(
+          currentIndex: _currentIndex,
+          onTap: _onNavTap,
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaceholderScreen extends StatelessWidget {
+  final String label;
+  final IconData icon;
+
+  const _PlaceholderScreen({required this.label, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 56, color: BrandColor.brand1.withValues(alpha: 0.3)),
+          const SizedBox(height: 12),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w600,
+              color: BrandColor.brand1,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Coming soon',
+            style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
+          ),
+        ],
       ),
     );
   }

@@ -22,27 +22,7 @@ class CustomeGraph extends StatelessWidget {
       ),
       child: Column(
         children: [
-          // CHART LEGEND
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Overview',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.bold,
-                  color: BrandColor.brand1,
-                ),
-              ),
-              Row(
-                children: [
-                  _buildLegendItem('Income', BrandColor.brand6),
-                  const SizedBox(width: 12),
-                  _buildLegendItem('Expense', BrandColor.brand11),
-                ],
-              ),
-            ],
-          ),
+
           const SizedBox(height: 12),
 
           // DUAL BAR CHART IMPLEMENTATION
