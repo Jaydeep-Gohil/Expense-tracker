@@ -1,3 +1,4 @@
+import 'package:expense_tracker/constants/app_typography.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
@@ -69,8 +70,8 @@ class TransactionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                tx['amount'],
-                style: TextStyle(
+                tx['amount'].toString(),
+                style: AppTypography.body.copyWith(
                   fontSize: 15,
                   fontWeight: FontWeight.bold,
                   color: isIncome ? BrandColor.brand7 : BrandColor.brand11,

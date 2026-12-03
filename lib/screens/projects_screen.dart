@@ -6,18 +6,34 @@ import '../widgets/project_card.dart';
 import '../widgets/project_filter_sheet.dart';
 
 class ProjectsScreen extends StatefulWidget {
+  final String? businessName;
+  final List<String>? businesses;
+  final ValueChanged<String>? onBusinessChanged;
   final VoidCallback? onMenuTap;
 
-  const ProjectsScreen({super.key, this.onMenuTap});
+  const ProjectsScreen({
+    super.key,
+    this.businessName,
+    this.businesses,
+    this.onBusinessChanged,
+    this.onMenuTap,
+  });
 
   @override
   State<ProjectsScreen> createState() => _ProjectsScreenState();
 }
 
 class _ProjectsScreenState extends State<ProjectsScreen> {
+  static const List<String> _defaultBusinesses = [
+    'Sylvorn Labs',
+    'Sylvorn Tech',
+    'Sylvorn Global',
+  ];
+
   final TextEditingController searchController = TextEditingController();
   final TextEditingController projectNameController = TextEditingController();
 
+  String _selectedBusiness = 'Sylvorn Labs';
   DateTimeRange? selectedDateRange;
   String selectedStatus = 'All';
   String selectedArchive = 'All';
@@ -252,6 +268,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final activeBusiness = widget.businessName ?? _selectedBusiness;
+    final availableBusinesses = widget.businesses ?? _defaultBusinesses;
+
     return Scaffold(
       backgroundColor: AppColor.primary,
 
@@ -265,8 +284,16 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: CustomHeader(
-                businessName: 'Sylvorn Labs',
+                businessName: activeBusiness,
                 logoIcon: Icons.business,
+                businesses: availableBusinesses,
+                onBusinessChanged: (value) {
+                  if (widget.onBusinessChanged != null) {
+                    widget.onBusinessChanged!(value);
+                  } else {
+                    setState(() => _selectedBusiness = value);
+                  }
+                },
                 onMenuTap: widget.onMenuTap,
               ),
             ),

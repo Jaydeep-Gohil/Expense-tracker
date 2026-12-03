@@ -1,3 +1,4 @@
+import 'package:expense_tracker/constants/app_typography.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import '../widgets/dashboard_drawer.dart';
 import '../widgets/transaction_card.dart';
 import 'business_settings_screen.dart';
 import 'projects_screen.dart';
+import 'wallets_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -112,20 +114,35 @@ class _DashboardScreenState extends State<DashboardScreen>
     setState(() => _currentIndex = index);
   }
 
-  late final List<Widget> _screens = [
-    _buildDashboardBody(),
-    ProjectsScreen(
-      onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
-    ),
-    const _PlaceholderScreen(
-      label: 'Wallet',
-      icon: Icons.account_balance_wallet_rounded,
-    ),
-    const _PlaceholderScreen(
-      label: 'Members',
-      icon: Icons.group_rounded,
-    ),
-  ];
+  List<Widget> get _screens => [
+        _buildDashboardBody(),
+        ProjectsScreen(
+          businessName: selectedBusiness,
+          businesses: businesses,
+          onBusinessChanged: (value) {
+            setState(() => selectedBusiness = value);
+          },
+          onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
+        ),
+        WalletsScreen(
+          businessName: selectedBusiness,
+          businesses: businesses,
+          onBusinessChanged: (value) {
+            setState(() => selectedBusiness = value);
+          },
+          onLogoTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const BusinessSettingsScreen(),
+            ),
+          ),
+          onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
+        ),
+        const _PlaceholderScreen(
+          label: 'Members',
+          icon: Icons.group_rounded,
+        ),
+      ];
 
   Widget _buildDashboardBody() {
     return ColoredBox(
@@ -174,14 +191,9 @@ class _DashboardScreenState extends State<DashboardScreen>
 
                 const SizedBox(height: 4),
 
-                const Text(
+                Text(
                   '\$18,099.50',
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w900,
-                    color: BrandColor.brand1,
-                    letterSpacing: -0.5,
-                  ),
+                  style: AppTypography.heading1,
                 ),
 
                 const SizedBox(height: 14),
