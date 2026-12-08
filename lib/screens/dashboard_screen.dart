@@ -10,6 +10,7 @@ import '../widgets/custome_graph.dart';
 import '../widgets/dashboard_drawer.dart';
 import '../widgets/transaction_card.dart';
 import 'business_settings_screen.dart';
+import 'parties_screen.dart';
 import 'projects_screen.dart';
 import 'wallets_screen.dart';
 
@@ -20,11 +21,12 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen>
-    with SingleTickerProviderStateMixin {
+class _DashboardScreenState extends State<DashboardScreen> {
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   int _currentIndex = 0;
+  bool _isPageAnimating = false;
+  late final PageController _pageController;
   String selectedBusiness = 'Sylvorn Labs';
 
   final List<String> businesses = [
@@ -77,41 +79,40 @@ class _DashboardScreenState extends State<DashboardScreen>
     {'month': 'Jun', 'income': 0.85, 'expense': 0.4},
   ];
 
-  late AnimationController _pageAnimController;
-  late Animation<double> _pageOpacity;
-  late Animation<Offset> _pageSlide;
-
   @override
   void initState() {
     super.initState();
-    _pageAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 280),
-    );
-    _pageOpacity = CurvedAnimation(
-      parent: _pageAnimController,
-      curve: Curves.easeOut,
-    );
-    _pageSlide = Tween<Offset>(
-      begin: const Offset(0, 0.04),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(
-      parent: _pageAnimController,
-      curve: Curves.easeOut,
-    ));
-    _pageAnimController.forward();
+    _pageController = PageController(initialPage: _currentIndex);
   }
 
   @override
   void dispose() {
-    _pageAnimController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
-  void _onNavTap(int index) {
+  Future<void> _onNavTap(int index) async {
     if (index == _currentIndex) return;
-    _pageAnimController.forward(from: 0);
+    final previousIndex = _currentIndex;
     setState(() => _currentIndex = index);
+
+    if (!_pageController.hasClients) return;
+
+    _isPageAnimating = true;
+    try {
+      if ((index - previousIndex).abs() > 1) {
+        _pageController.jumpToPage(
+          index > previousIndex ? index - 1 : index + 1,
+        );
+      }
+      await _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      _isPageAnimating = false;
+    }
   }
 
   List<Widget> get _screens => [
@@ -138,9 +139,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
         ),
-        const _PlaceholderScreen(
-          label: 'Members',
-          icon: Icons.group_rounded,
+        PartiesScreen(
+          businessName: selectedBusiness,
+          businesses: businesses,
+          onBusinessChanged: (value) {
+            setState(() => selectedBusiness = value);
+          },
+          onLogoTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const BusinessSettingsScreen(),
+            ),
+          ),
+          onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
         ),
       ];
 
@@ -316,15 +327,16 @@ class _DashboardScreenState extends State<DashboardScreen>
         endDrawer: const DashboardDrawer(),
         body: SafeArea(
           bottom: false,
-          child: FadeTransition(
-            opacity: _pageOpacity,
-            child: SlideTransition(
-              position: _pageSlide,
-              child: IndexedStack(
-                index: _currentIndex,
-                children: _screens,
-              ),
-            ),
+          child: PageView(
+            controller: _pageController,
+            physics: const BouncingScrollPhysics(),
+            onPageChanged: (index) {
+              if (_isPageAnimating || index == _currentIndex) return;
+              setState(() => _currentIndex = index);
+            },
+            children: _screens
+                .map((screen) => _KeepAlivePage(child: screen))
+                .toList(),
           ),
         ),
         bottomNavigationBar: CustomBottomNavBar(
@@ -336,35 +348,23 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 }
 
-class _PlaceholderScreen extends StatelessWidget {
-  final String label;
-  final IconData icon;
+class _KeepAlivePage extends StatefulWidget {
+  final Widget child;
 
-  const _PlaceholderScreen({required this.label, required this.icon});
+  const _KeepAlivePage({required this.child});
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 56, color: BrandColor.brand1.withValues(alpha: 0.3)),
-          const SizedBox(height: 12),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: BrandColor.brand1,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Coming soon',
-            style: TextStyle(fontSize: 13, color: Colors.grey.shade500),
-          ),
-        ],
-      ),
-    );
+    super.build(context);
+    return widget.child;
   }
 }

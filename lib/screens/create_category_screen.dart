@@ -23,7 +23,7 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
   String selectedKind = 'Expense';
   Color selectedColor = const Color(0xFFFF3B30);
 
-  // Separate dropdown items for Expense and Income
+  // Expense and Income
   final List<Map<String, String>> kindList = const [
     {'code': 'Expense', 'label': 'Expense', 'symbol': '₹'},
     {'code': 'Income', 'label': 'Income', 'symbol': '₹'},
@@ -64,7 +64,6 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
     super.dispose();
   }
 
-  // Helper method to safely retrieve data from kindList without null-check runtime errors
   Map<String, String> _getSelectedKindData() {
     return kindList.firstWhere(
           (k) => k['code'] == selectedKind,
@@ -83,7 +82,7 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
         bottom: false,
         child: Column(
           children: [
-            // FIXED FORM CONTENT
+            // FORM CONTENT
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28.0),

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import '../constants/color.dart';
 
@@ -8,33 +7,33 @@ class AccountProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColor.primary,
       appBar: AppBar(
         title: const Text(
           'Account / Profile',
           style: TextStyle(
             fontWeight: FontWeight.bold,
-            color: BrandColor.brand1,
+            color: Colors.white,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColor.primary,
         elevation: 0,
         iconTheme: const IconThemeData(
-          color: BrandColor.brand1,
+          color: Colors.white,
         ),
       ),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Column(
           children: [
             const SizedBox(height: 20),
-            CircleAvatar(
+            const CircleAvatar(
               radius: 45,
-              backgroundColor: BrandColor.brand1.withValues(alpha: 0.1),
-              child: const Icon(
+              backgroundColor: Color(0xFF39599D),
+              child: Icon(
                 Icons.person_outline,
-                size: 50,
-                color: BrandColor.brand1,
+                size: 48,
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 16),
@@ -43,7 +42,7 @@ class AccountProfileScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 21,
                 fontWeight: FontWeight.bold,
-                color: BrandColor.brand1,
+                color: Colors.white,
               ),
             ),
             const SizedBox(height: 8),
@@ -51,7 +50,7 @@ class AccountProfileScreen extends StatelessWidget {
               'Manage your personal account details.',
               style: TextStyle(
                 fontSize: 13,
-                color: Colors.grey,
+                color: Colors.white70,
               ),
             ),
             const SizedBox(height: 30),
@@ -61,16 +60,19 @@ class AccountProfileScreen extends StatelessWidget {
               title: 'Personal Information',
               onTap: () {},
             ),
+            const SizedBox(height: 14),
             _profileOption(
               icon: Icons.email_outlined,
               title: 'Email Address',
               onTap: () {},
             ),
+            const SizedBox(height: 14),
             _profileOption(
               icon: Icons.lock_outline,
               title: 'Change Password',
               onTap: () {},
             ),
+            const SizedBox(height: 14),
             _profileOption(
               icon: Icons.settings_outlined,
               title: 'Account Settings',
@@ -87,23 +89,49 @@ class AccountProfileScreen extends StatelessWidget {
     required String title,
     required VoidCallback onTap,
   }) {
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(vertical: 4),
-      leading: Icon(
-        icon,
-        color: BrandColor.brand1,
-      ),
-      title: Text(
-        title,
-        style: const TextStyle(
-          fontWeight: FontWeight.w500,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF8F7F2),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                color: Color(0xFF39599D),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              size: 22,
+              color: AppColor.primary,
+            ),
+          ],
         ),
       ),
-      trailing: const Icon(
-        Icons.chevron_right,
-        color: Colors.grey,
-      ),
-      onTap: onTap,
     );
   }
 }
