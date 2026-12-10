@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
+import 'create_project_screen.dart';
 import '../widgets/custom_header.dart';
 import '../widgets/project_card.dart';
 import '../widgets/project_filter_sheet.dart';
@@ -31,7 +32,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   ];
 
   final TextEditingController searchController = TextEditingController();
-  final TextEditingController projectNameController = TextEditingController();
 
   String _selectedBusiness = 'Sylvorn Labs';
   DateTimeRange? selectedDateRange;
@@ -94,7 +94,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   @override
   void dispose() {
     searchController.dispose();
-    projectNameController.dispose();
     super.dispose();
   }
 
@@ -144,67 +143,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           });
         },
       ),
-    );
-  }
-
-  void showAddProjectDialog() {
-    projectNameController.clear();
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: Colors.white,
-          title: const Text(
-            'Add New Project',
-            style: TextStyle(
-              color: AppColor.primary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: TextField(
-            controller: projectNameController,
-            autofocus: true,
-            decoration: InputDecoration(
-              hintText: 'Enter project name',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColor.primary,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () {
-                final name = projectNameController.text.trim();
-                if (name.isEmpty) return;
-                final now = DateTime.now();
-                final today = DateTime(now.year, now.month, now.day);
-                setState(() {
-                  projects.insert(0, {
-                    'name': name,
-                    'startDate': '${today.day}/${today.month}/${today.year}',
-                    'endDate': 'Not set',
-                    'startDateTime': today,
-                    'endDateTime': null,
-                    'status': 'Active',
-                    'isArchived': false,
-                    'icon': Icons.folder_outlined,
-                  });
-                });
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Add Project'),
-            ),
-          ],
-        );
-      },
     );
   }
 
@@ -339,7 +277,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
                 const SizedBox(width: 10),
                 _roundButton(
                   icon: Icons.create_new_folder_outlined,
-                  onTap: showAddProjectDialog,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CreateProjectScreen(),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

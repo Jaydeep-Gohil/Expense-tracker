@@ -43,7 +43,7 @@ class _CreatePartyScreenState extends State<CreatePartyScreen> {
         content: Text('Party created successfully!'),
       ),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>CreateCategoryScreen()));
+    Navigator.pop(context);
   }
 
   @override

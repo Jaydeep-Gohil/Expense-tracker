@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
+import 'create_category_screen.dart';
 import '../widgets/category_card.dart';
 import '../widgets/category_filter_sheet.dart';
 
@@ -12,23 +13,7 @@ class CategoriesScreen extends StatefulWidget {
 }
 
 class _CategoriesScreenState extends State<CategoriesScreen> {
-  static const List<String> _categoryKinds = [
-    'Income',
-    'Expense',
-    'Both',
-  ];
-
-  static const List<Color> _colorPalette = [
-    Color(0xFF39599D),
-    BrandColor.brand6,
-    BrandColor.brand11,
-    BrandColor.brand10,
-    Color(0xFF5856D6),
-    Color(0xFF007AFF),
-  ];
-
   final TextEditingController searchController = TextEditingController();
-  final TextEditingController categoryNameController = TextEditingController();
 
   DateTimeRange? selectedDateRange;
   String selectedKind = 'All';
@@ -56,7 +41,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   @override
   void dispose() {
     searchController.dispose();
-    categoryNameController.dispose();
     super.dispose();
   }
 
@@ -115,123 +99,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           });
         },
       ),
-    );
-  }
-
-  void showAddCategoryDialog() {
-    categoryNameController.clear();
-    String newCategoryKind = 'Expense';
-    Color newCategoryColor = _colorPalette.first;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: const Text(
-                'Add New Category',
-                style: TextStyle(
-                  color: AppColor.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: categoryNameController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: 'Enter category name',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: newCategoryKind,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: _categoryKinds.map((kind) {
-                      return DropdownMenuItem<String>(
-                        value: kind,
-                        child: Text(kind),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => newCategoryKind = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: _colorPalette.map((color) {
-                      final isSelected = newCategoryColor == color;
-                      return GestureDetector(
-                        onTap: () =>
-                            setDialogState(() => newCategoryColor = color),
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: isSelected
-                                ? Border.all(
-                                    color: AppColor.primary,
-                                    width: 2.5,
-                                  )
-                                : null,
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    final name = categoryNameController.text.trim();
-                    if (name.isEmpty) return;
-                    final now = DateTime.now();
-                    final today = DateTime(now.year, now.month, now.day);
-                    setState(() {
-                      categories.insert(0, {
-                        'name': name,
-                        'kind': newCategoryKind,
-                        'color': newCategoryColor,
-                        'createdAt': today,
-                        'isArchived': false,
-                        'icon': CategoryCard.iconForKind(newCategoryKind),
-                      });
-                    });
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Add Category'),
-                ),
-              ],
-            );
-          },
-        );
-      },
     );
   }
 
@@ -354,7 +221,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   const SizedBox(width: 10),
                   _roundButton(
                     icon: Icons.new_label_outlined,
-                    onTap: showAddCategoryDialog,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CreateCategoryScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

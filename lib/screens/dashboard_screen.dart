@@ -1,9 +1,11 @@
 import 'package:expense_tracker/constants/app_typography.dart';
+import 'package:expense_tracker/screens/record_transaction_screen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/color.dart';
+import 'add_business_screen.dart';
 import '../widgets/custom_bottom_nav_bar.dart';
 import '../widgets/custom_header.dart';
 import '../widgets/custome_graph.dart';
@@ -89,6 +91,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   void dispose() {
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _openRecordTransaction(String type) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecordTransactionScreen(
+          initialTransactionType: type,
+        ),
+      ),
+    );
   }
 
   Future<void> _onNavTap(int index) async {
@@ -180,6 +193,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   onBusinessChanged: (value) {
                     setState(() => selectedBusiness = value);
                   },
+                  onCreateBusiness: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddBusinessScreen(),
+                      ),
+                    );
+                  },
                   onLogoTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
@@ -221,7 +242,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () {},
+                    onPressed: () => _openRecordTransaction('Income'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: BrandColor.brand6,
                       foregroundColor: Colors.white,
@@ -241,7 +262,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 const SizedBox(width: 14),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () {},
+                    onPressed: () => _openRecordTransaction('Expense'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: BrandColor.brand11,
                       foregroundColor: Colors.white,

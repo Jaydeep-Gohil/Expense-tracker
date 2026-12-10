@@ -32,7 +32,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
         content: Text('Project created successfully!'),
       ),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>AddAccountScreen()));
+    Navigator.pop(context);
   }
 
   @override

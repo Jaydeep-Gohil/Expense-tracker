@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
+import 'create_party_screen.dart';
 import '../widgets/custom_header.dart';
 import '../widgets/party_card.dart';
 import '../widgets/party_filter_sheet.dart';
@@ -32,17 +33,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
     'Sylvorn Global',
   ];
 
-  static const List<String> _partyKinds = [
-    'Customer',
-    'Vendor / Supplier',
-    'Employee',
-    'Other',
-  ];
-
   final TextEditingController searchController = TextEditingController();
-  final TextEditingController partyNameController = TextEditingController();
-  final TextEditingController partyPhoneController = TextEditingController();
-  final TextEditingController partyEmailController = TextEditingController();
 
   String _selectedBusiness = 'Sylvorn Labs';
   DateTimeRange? selectedDateRange;
@@ -91,9 +82,6 @@ class _PartiesScreenState extends State<PartiesScreen> {
   @override
   void dispose() {
     searchController.dispose();
-    partyNameController.dispose();
-    partyPhoneController.dispose();
-    partyEmailController.dispose();
     super.dispose();
   }
 
@@ -154,123 +142,6 @@ class _PartiesScreenState extends State<PartiesScreen> {
           });
         },
       ),
-    );
-  }
-
-  void showAddPartyDialog() {
-    partyNameController.clear();
-    partyPhoneController.clear();
-    partyEmailController.clear();
-    String newPartyKind = _partyKinds.first;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: const Text(
-                'Add New Party',
-                style: TextStyle(
-                  color: AppColor.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: partyNameController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: 'Enter name',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: newPartyKind,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: _partyKinds.map((kind) {
-                      return DropdownMenuItem<String>(
-                        value: kind,
-                        child: Text(kind),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => newPartyKind = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: partyPhoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: InputDecoration(
-                      hintText: 'Phone number',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: partyEmailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      hintText: 'Email address',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    final name = partyNameController.text.trim();
-                    if (name.isEmpty) return;
-                    final phone = partyPhoneController.text.trim();
-                    final email = partyEmailController.text.trim();
-                    final now = DateTime.now();
-                    final today = DateTime(now.year, now.month, now.day);
-                    setState(() {
-                      parties.insert(0, {
-                        'name': name,
-                        'kind': newPartyKind,
-                        'phone': phone.isEmpty ? 'Not set' : phone,
-                        'email': email.isEmpty ? 'Not set' : email,
-                        'createdAt': today,
-                        'isArchived': false,
-                        'icon': PartyCard.iconForKind(newPartyKind),
-                      });
-                    });
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Add Party'),
-                ),
-              ],
-            );
-          },
-        );
-      },
     );
   }
 
@@ -429,7 +300,14 @@ class _PartiesScreenState extends State<PartiesScreen> {
                 const SizedBox(width: 10),
                 _roundButton(
                   icon: Icons.person_add_alt_1_outlined,
-                  onTap: showAddPartyDialog,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const CreatePartyScreen(),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

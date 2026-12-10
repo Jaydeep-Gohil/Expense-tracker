@@ -45,7 +45,7 @@ class _AddBusinessScreenState extends State<AddAccountScreen> {
         content: Text('Account Added successfully!'),
       ),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>CreatePartyScreen()));
+    Navigator.pop(context);
   }
 
   @override

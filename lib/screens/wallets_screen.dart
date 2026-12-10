@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
+import 'add_account_screen.dart';
 import '../widgets/account_card.dart';
 import '../widgets/account_filter_sheet.dart';
 import '../widgets/custom_header.dart';
@@ -31,18 +32,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
     'Sylvorn Global',
   ];
 
-  static const List<String> _accountKinds = [
-    'Bank Account',
-    'Cash',
-    'Credit Card',
-    'Digital Wallet',
-    'Other',
-  ];
-
   final TextEditingController searchController = TextEditingController();
-  final TextEditingController accountNameController = TextEditingController();
-  final TextEditingController openingBalanceController =
-      TextEditingController();
 
   String _selectedBusiness = 'Sylvorn Labs';
   DateTimeRange? selectedDateRange;
@@ -100,8 +90,6 @@ class _WalletsScreenState extends State<WalletsScreen> {
   @override
   void dispose() {
     searchController.dispose();
-    accountNameController.dispose();
-    openingBalanceController.dispose();
     super.dispose();
   }
 
@@ -160,114 +148,6 @@ class _WalletsScreenState extends State<WalletsScreen> {
           });
         },
       ),
-    );
-  }
-
-  void showAddAccountDialog() {
-    accountNameController.clear();
-    openingBalanceController.clear();
-    String newAccountKind = _accountKinds.first;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: const Text(
-                'Add New Account',
-                style: TextStyle(
-                  color: AppColor.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: accountNameController,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      hintText: 'Enter account name',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: newAccountKind,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: _accountKinds.map((kind) {
-                      return DropdownMenuItem<String>(
-                        value: kind,
-                        child: Text(kind),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => newAccountKind = value);
-                      }
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: openingBalanceController,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Opening balance',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    final name = accountNameController.text.trim();
-                    if (name.isEmpty) return;
-                    final parsedBalance =
-                        double.tryParse(openingBalanceController.text.trim()) ??
-                            0;
-                    final now = DateTime.now();
-                    final today = DateTime(now.year, now.month, now.day);
-                    setState(() {
-                      accounts.insert(0, {
-                        'name': name,
-                        'kind': newAccountKind,
-                        'balance': parsedBalance,
-                        'openingBalance': parsedBalance,
-                        'createdAt': today,
-                        'isArchived': false,
-                        'icon': AccountCard.iconForKind(newAccountKind),
-                      });
-                    });
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Add Account'),
-                ),
-              ],
-            );
-          },
-        );
-      },
     );
   }
 
@@ -426,7 +306,14 @@ class _WalletsScreenState extends State<WalletsScreen> {
                 const SizedBox(width: 10),
                 _roundButton(
                   icon: Icons.add_card_outlined,
-                  onTap: showAddAccountDialog,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddAccountScreen(),
+                      ),
+                    );
+                  },
                 ),
               ],
             ),

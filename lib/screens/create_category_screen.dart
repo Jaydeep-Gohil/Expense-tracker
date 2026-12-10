@@ -55,7 +55,7 @@ class _CreateCategoryScreenState extends State<CreateCategoryScreen> {
         content: Text('Category created as $selectedKind!'),
       ),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>RecordTransactionScreen()));
+    Navigator.pop(context);
   }
 
   @override

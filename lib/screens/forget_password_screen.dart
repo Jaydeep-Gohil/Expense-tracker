@@ -29,7 +29,7 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
         content: Text('Password reset link has been sent to your email.'),
       ),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>ResetPasswordScreen()));
+    Navigator.pop(context);
   }
 
   @override

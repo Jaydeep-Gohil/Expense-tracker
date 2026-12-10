@@ -1,3 +1,4 @@
+import 'package:expense_tracker/screens/add_business_screen.dart';
 import 'package:expense_tracker/screens/forget_password_screen.dart';
 import 'package:flutter/material.dart';
 
@@ -33,6 +34,14 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Logged in successfully!'),
+      ),
+
+    );
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+        const AddBusinessScreen(),
       ),
     );
   }

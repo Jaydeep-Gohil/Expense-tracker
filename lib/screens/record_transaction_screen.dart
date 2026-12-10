@@ -1,12 +1,17 @@
-import 'package:expense_tracker/screens/record_transaction_step2_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
+import 'record_transaction_step2_screen.dart';
 import '../widgets/custome_text_field.dart';
 import '../widgets/field_label.dart';
 
 class RecordTransactionScreen extends StatefulWidget {
-  const RecordTransactionScreen({super.key});
+  final String initialTransactionType;
+
+  const RecordTransactionScreen({
+    super.key,
+    this.initialTransactionType = 'Income',
+  });
 
   @override
   State<RecordTransactionScreen> createState() => _RecordTransactionScreenState();
@@ -24,6 +29,13 @@ class _RecordTransactionScreenState extends State<RecordTransactionScreen> {
 
   // 'Income' or 'Expense'
   String transactionType = 'Income';
+
+  @override
+  void initState() {
+    super.initState();
+    transactionType =
+        widget.initialTransactionType == 'Expense' ? 'Expense' : 'Income';
+  }
 
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
@@ -60,12 +72,12 @@ class _RecordTransactionScreenState extends State<RecordTransactionScreen> {
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Transaction recorded as $transactionType!'),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const RecordTransactionStep2Screen(),
       ),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>RecordTransactionStep2Screen()));
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
+import 'create_party_screen.dart';
 import '../widgets/member_card.dart';
 import '../widgets/member_filter_sheet.dart';
 
@@ -12,15 +13,7 @@ class MembersScreen extends StatefulWidget {
 }
 
 class _MembersScreenState extends State<MembersScreen> {
-  static const List<String> _roles = [
-    'Owner',
-    'Admin',
-    'Member',
-    'Viewer',
-  ];
-
   final TextEditingController searchController = TextEditingController();
-  final TextEditingController memberEmailController = TextEditingController();
 
   DateTimeRange? selectedDateRange;
   String selectedRole = 'All';
@@ -64,7 +57,6 @@ class _MembersScreenState extends State<MembersScreen> {
   @override
   void dispose() {
     searchController.dispose();
-    memberEmailController.dispose();
     super.dispose();
   }
 
@@ -124,97 +116,6 @@ class _MembersScreenState extends State<MembersScreen> {
           });
         },
       ),
-    );
-  }
-
-  void showAddMemberDialog() {
-    memberEmailController.clear();
-    String newMemberRole = 'Member';
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: Colors.white,
-              title: const Text(
-                'Add New Member',
-                style: TextStyle(
-                  color: AppColor.primary,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: memberEmailController,
-                    autofocus: true,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: InputDecoration(
-                      hintText: 'Enter member email',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: newMemberRole,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                    items: _roles.map((role) {
-                      return DropdownMenuItem<String>(
-                        value: role,
-                        child: Text(role),
-                      );
-                    }).toList(),
-                    onChanged: (value) {
-                      if (value != null) {
-                        setDialogState(() => newMemberRole = value);
-                      }
-                    },
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColor.primary,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    final email = memberEmailController.text.trim();
-                    if (email.isEmpty) return;
-                    final now = DateTime.now();
-                    final today = DateTime(now.year, now.month, now.day);
-                    setState(() {
-                      members.insert(0, {
-                        'email': email,
-                        'joinedDate': '${today.day}/${today.month}/${today.year}',
-                        'role': newMemberRole,
-                        'createdAt': today,
-                        'isArchived': false,
-                        'icon': MemberCard.iconForRole(newMemberRole),
-                      });
-                    });
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Add Member'),
-                ),
-              ],
-            );
-          },
-        );
-      },
     );
   }
 
@@ -339,7 +240,14 @@ class _MembersScreenState extends State<MembersScreen> {
                   const SizedBox(width: 10),
                   _roundButton(
                     icon: Icons.person_add_alt_1_outlined,
-                    onTap: showAddMemberDialog,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CreatePartyScreen(),
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),

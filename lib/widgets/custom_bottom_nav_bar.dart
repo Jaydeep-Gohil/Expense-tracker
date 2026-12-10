@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../constants/color.dart';
 
-/// Nav-bar items configuration
+//Nav-bar items configuration
 class _NavItem {
   final IconData outlinedIcon;
   final IconData filledIcon;

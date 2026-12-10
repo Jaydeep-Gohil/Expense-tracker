@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
-import '../widgets/custom_dropdown_field.dart';
-import '../widgets/field_label.dart';
+import '../widgets/back_record_button_bar.dart';
+import '../widgets/labeled_dropdown_field.dart';
 
 class RecordTransactionStep2Screen extends StatefulWidget {
   const RecordTransactionStep2Screen({super.key});
@@ -22,33 +22,32 @@ class _RecordTransactionStep2ScreenState
   String selectedProject = 'Voops';
   String selectedCategory = 'Marketing';
 
-  // Account List
-  final List<Map<String, dynamic>> accountList = const [
-    {'code': 'HDFC Bank', 'label': 'HDFC Bank', 'icon': Icons.account_balance_wallet_outlined},
-    {'code': 'SBI Bank', 'label': 'SBI Bank', 'icon': Icons.account_balance_outlined},
-    {'code': 'Cash', 'label': 'Cash', 'icon': Icons.payments_outlined},
-  ];
+  // Dropdown options mapped to their prefix icons
+  final Map<String, IconData> accountOptions = const {
+    'HDFC Bank': Icons.account_balance_wallet_outlined,
+    'SBI Bank': Icons.account_balance_outlined,
+    'Cash': Icons.payments_outlined,
+  };
 
-  // Party List
-  final List<Map<String, dynamic>> partyList = const [
-    {'code': 'Shree Laxman', 'label': 'Shree Laxman', 'icon': Icons.domain_outlined},
-    {'code': 'Acme Corp', 'label': 'Acme Corp', 'icon': Icons.business_outlined},
-    {'code': 'John Doe', 'label': 'John Doe', 'icon': Icons.person_outline},
-  ];
+  final Map<String, IconData> partyOptions = const {
+    'Shree Laxman': Icons.domain_outlined,
+    'Acme Corp': Icons.business_outlined,
+    'John Doe': Icons.person_outline,
+  };
 
-  // Project List
-  final List<Map<String, dynamic>> projectList = const [
-    {'code': 'Voops', 'label': 'Voops', 'icon': Icons.folder_open_outlined},
-    {'code': 'Website Redesign', 'label': 'Website Redesign', 'icon': Icons.folder_open_outlined},
-    {'code': 'Mobile App', 'label': 'Mobile App', 'icon': Icons.folder_open_outlined},
-  ];
+  final Map<String, IconData> projectOptions = const {
+    'None': Icons.folder_open_outlined,
+    'Voops': Icons.folder_open_outlined,
+    'Website Redesign': Icons.folder_open_outlined,
+    'Mobile App': Icons.folder_open_outlined,
+  };
 
-  // Category List
-  final List<Map<String, dynamic>> categoryList = const [
-    {'code': 'Marketing', 'label': 'Marketing', 'icon': Icons.category_outlined},
-    {'code': 'Development', 'label': 'Development', 'icon': Icons.category_outlined},
-    {'code': 'Design', 'label': 'Design', 'icon': Icons.category_outlined},
-  ];
+  final Map<String, IconData> categoryOptions = const {
+    'None': Icons.category_outlined,
+    'Marketing': Icons.category_outlined,
+    'Development': Icons.category_outlined,
+    'Design': Icons.category_outlined,
+  };
 
   void submitTransaction() {
     FocusScope.of(context).unfocus();
@@ -62,18 +61,13 @@ class _RecordTransactionStep2ScreenState
         content: Text('Transaction saved successfully!'),
       ),
     );
+    Navigator.popUntil(context, (route) => route.isFirst);
+
+
   }
 
   @override
   Widget build(BuildContext context) {
-    //  icon
-    IconData getPrefixIcon(List<Map<String, dynamic>> list, String selectedCode) {
-      return list.firstWhere(
-            (item) => item['code'] == selectedCode,
-        orElse: () => list.first,
-      )['icon'] as IconData;
-    }
-
     return Scaffold(
       backgroundColor: Colors.white,
       resizeToAvoidBottomInset: false,
@@ -81,7 +75,6 @@ class _RecordTransactionStep2ScreenState
         bottom: false,
         child: Column(
           children: [
-            //  SPACE
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28.0),
@@ -92,12 +85,12 @@ class _RecordTransactionStep2ScreenState
                     children: [
                       const SizedBox(height: 12),
 
-                      // BACK
+                      // BACK BUTTON
                       GestureDetector(
                         onTap: () => Navigator.maybePop(context),
-                        child: Row(
+                        child: const Row(
                           mainAxisSize: MainAxisSize.min,
-                          children: const [
+                          children: [
                             Icon(
                               Icons.chevron_left,
                               color: BrandColor.brand1,
@@ -143,194 +136,55 @@ class _RecordTransactionStep2ScreenState
                       const Spacer(flex: 3),
 
                       // ACCOUNT DROPDOWN
-                      const FieldLabel(text: 'Account', isRequired: true),
-                      const SizedBox(height: 6),
-                      CustomDropdownField<String>(
+                      LabeledDropdownField(
+                        label: 'Account',
+                        isRequired: true,
                         value: selectedAccount,
-                        prefixWidget: Icon(
-                          getPrefixIcon(accountList, selectedAccount),
-                          color: BrandColor.brand1,
-                          size: 18,
-                        ),
-                        items: accountList.map((item) {
-                          return DropdownMenuItem<String>(
-                            value: item['code'],
-                            child: Text(
-                              item['label'],
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: BrandColor.brand1,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() {
-                              selectedAccount = value;
-                            });
-                          }
-                        },
+                        options: accountOptions,
+                        onChanged: (value) =>
+                            setState(() => selectedAccount = value),
                       ),
 
                       const SizedBox(height: 16),
 
                       // PARTY DROPDOWN
-                      const FieldLabel(text: 'Party', isRequired: true),
-                      const SizedBox(height: 6),
-                      CustomDropdownField<String>(
+                      LabeledDropdownField(
+                        label: 'Party',
+                        isRequired: true,
                         value: selectedParty,
-                        prefixWidget: Icon(
-                          getPrefixIcon(partyList, selectedParty),
-                          color: BrandColor.brand1,
-                          size: 18,
-                        ),
-                        items: partyList.map((item) {
-                          return DropdownMenuItem<String>(
-                            value: item['code'],
-                            child: Text(
-                              item['label'],
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: BrandColor.brand1,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() {
-                              selectedParty = value;
-                            });
-                          }
-                        },
+                        options: partyOptions,
+                        onChanged: (value) =>
+                            setState(() => selectedParty = value),
                       ),
 
                       const SizedBox(height: 16),
 
                       // PROJECT DROPDOWN
-                      const FieldLabel(text: 'Project', isRequired: false),
-                      const SizedBox(height: 6),
-                      CustomDropdownField<String>(
+                      LabeledDropdownField(
+                        label: 'Project',
                         value: selectedProject,
-                        prefixWidget: Icon(
-                          getPrefixIcon(projectList, selectedProject),
-                          color: BrandColor.brand1,
-                          size: 18,
-                        ),
-                        items: projectList.map((item) {
-                          return DropdownMenuItem<String>(
-                            value: item['code'],
-                            child: Text(
-                              item['label'],
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: BrandColor.brand1,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() {
-                              selectedProject = value;
-                            });
-                          }
-                        },
+                        options: projectOptions,
+                        onChanged: (value) =>
+                            setState(() => selectedProject = value),
                       ),
 
                       const SizedBox(height: 16),
 
                       // CATEGORY DROPDOWN
-                      const FieldLabel(text: 'Category', isRequired: false),
-                      const SizedBox(height: 6),
-                      CustomDropdownField<String>(
+                      LabeledDropdownField(
+                        label: 'Category',
                         value: selectedCategory,
-                        prefixWidget: Icon(
-                          getPrefixIcon(categoryList, selectedCategory),
-                          color: BrandColor.brand1,
-                          size: 18,
-                        ),
-                        items: categoryList.map((item) {
-                          return DropdownMenuItem<String>(
-                            value: item['code'],
-                            child: Text(
-                              item['label'],
-                              style: const TextStyle(
-                                fontSize: 14,
-                                color: BrandColor.brand1,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() {
-                              selectedCategory = value;
-                            });
-                          }
-                        },
+                        options: categoryOptions,
+                        onChanged: (value) =>
+                            setState(() => selectedCategory = value),
                       ),
 
                       const Spacer(flex: 4),
 
-                      // BACK & NEXT
-                      Container(
-                        height: 50,
-                        decoration: BoxDecoration(
-                          color: Gray_palette.gray2,
-                          borderRadius: BorderRadius.circular(28),
-                          border: Border.all(color: BrandColor.brand1, width: 1.5),
-                        ),
-                        child: Row(
-                          children: [
-                            // Back
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => Navigator.maybePop(context),
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(22),
-                                  ),
-                                  child: const Center(
-                                    child: Text(
-                                      'Back',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        color: BrandColor.brand1,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 4),
-                            // Next
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: submitTransaction,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: BrandColor.brand1,
-                                    borderRadius: BorderRadius.circular(22),
-                                  ),
-                                  child: const Center(
-                                    child: Text(
-                                      'Next',
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w600,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
+                      // BACK & RECORD BUTTONS
+                      BackRecordButtonBar(
+                        onBack: () => Navigator.maybePop(context),
+                        onRecord: submitTransaction,
                       ),
 
                       const Spacer(flex: 1),

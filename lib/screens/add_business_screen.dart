@@ -1,5 +1,6 @@
 import 'package:expense_tracker/constants/color.dart';
 import 'package:expense_tracker/screens/create_project_screen.dart';
+import 'package:expense_tracker/screens/dashboard_screen.dart';
 import 'package:expense_tracker/widgets/field_label.dart';
 import 'package:flutter/material.dart';
 
@@ -39,7 +40,13 @@ class _AddBusinessScreenState extends State<AddBusinessScreen> {
         content: Text('Business added successfully!'),
       ),
     );
-    Navigator.push(context, MaterialPageRoute(builder: (context)=>CreateProjectScreen()));
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+        const DashboardScreen(),
+      ),
+    );
   }
 
   @override
