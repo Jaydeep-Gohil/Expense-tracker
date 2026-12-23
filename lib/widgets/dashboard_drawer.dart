@@ -22,9 +22,13 @@ class DashboardDrawer extends StatelessWidget {
       width: MediaQuery.of(context).size.width * 0.78,
       backgroundColor: Colors.white,
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             // DRAWER HEADER
             Padding(
               padding: const EdgeInsets.all(20),
@@ -139,6 +143,9 @@ class DashboardDrawer extends StatelessWidget {
                   fontSize: 12,
                   color: Colors.grey.shade600,
                 ),
+              ),
+            ),
+                ],
               ),
             ),
           ],

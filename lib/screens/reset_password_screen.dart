@@ -1,4 +1,3 @@
-import 'package:expense_tracker/screens/verify_email_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
@@ -49,7 +48,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false,
       backgroundColor: Gray_palette.gray1,
       body: SafeArea(
         bottom: false,

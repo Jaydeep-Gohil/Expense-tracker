@@ -12,9 +12,17 @@ class VerifyEmailScreen extends StatelessWidget {
     required this.email,
   });
 
-  Future<void> openEmailApp() async {
-
-    await OpenMailLauncher.openMailApp();
+  Future<void> openEmailApp(BuildContext context) async {
+    try {
+      await OpenMailLauncher.openMailApp();
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open email app.'),
+        ),
+      );
+    }
   }
 
 
@@ -95,7 +103,7 @@ class VerifyEmailScreen extends StatelessWidget {
                         // OPEN EMAIL APP BUTTON
                         CustomButton(
                           text: 'Open Email App',
-                          onPressed: openEmailApp,
+                          onPressed: () => openEmailApp(context),
                         ),
 
                         const SizedBox(height: 20),

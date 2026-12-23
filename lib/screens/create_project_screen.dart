@@ -1,5 +1,4 @@
 import 'package:expense_tracker/constants/color.dart';
-import 'package:expense_tracker/screens/add_account_screen.dart';
 import 'package:expense_tracker/widgets/field_label.dart';
 import 'package:flutter/material.dart';
 
@@ -38,6 +37,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   @override
   void dispose() {
     nameController.dispose();
+    descriptionController.dispose();
     super.dispose();
   }
 
@@ -45,13 +45,17 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             // TOP SPACING
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28.0),
@@ -122,7 +126,7 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
                       prefixIcon: Icons.folder_copy_outlined,
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Please enter business name';
+                          return 'Please enter project name';
                         }
                         return null;
                       },
@@ -180,6 +184,9 @@ class _CreateProjectScreenState extends State<CreateProjectScreen> {
               'assets/images/mountain_banner.png',
               width: double.infinity,
               fit: BoxFit.fill,
+            ),
+                ],
+              ),
             ),
           ],
         ),

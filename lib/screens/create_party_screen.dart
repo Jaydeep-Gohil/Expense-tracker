@@ -1,4 +1,3 @@
-import 'package:expense_tracker/screens/create_category_screen.dart';
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
@@ -60,13 +59,17 @@ class _CreatePartyScreenState extends State<CreatePartyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28.0),
               child: Form(
@@ -169,7 +172,11 @@ class _CreatePartyScreenState extends State<CreatePartyScreen> {
                                 items: kindList.map((kind) {
                                   return DropdownMenuItem<String>(
                                     value: kind['code'],
-                                    child: Text(kind['code']!),
+                                    child: Text(
+                                      kind['code']!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   );
                                 }).toList(),
                                 onChanged: (value) {
@@ -285,6 +292,9 @@ class _CreatePartyScreenState extends State<CreatePartyScreen> {
               'assets/images/mountain_banner.png',
               width: double.infinity,
               fit: BoxFit.fill,
+            ),
+                ],
+              ),
             ),
           ],
         ),

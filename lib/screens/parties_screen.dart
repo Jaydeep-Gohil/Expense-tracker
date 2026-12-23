@@ -282,7 +282,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
                       onChanged: (_) => setState(() {}),
                       style: const TextStyle(fontSize: 14),
                       decoration: const InputDecoration(
-                        hintText: 'Search Accounts',
+                        hintText: 'Search Parties',
                         hintStyle: TextStyle(fontSize: 14),
                         prefixIcon: Icon(
                           Icons.search,
@@ -319,7 +319,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
               child: filteredParties.isEmpty
                   ? const Center(
                       child: Text(
-                        'No accounts found',
+                        'No parties found',
                         style: TextStyle(color: Colors.white, fontSize: 16),
                       ),
                     )

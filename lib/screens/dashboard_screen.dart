@@ -171,163 +171,174 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget _buildDashboardBody() {
     return ColoredBox(
       color: BrandColor.brand1,
-      child: Column(
-        children: [
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
+        ),
+        slivers: [
           // HEADER & TOTAL BALANCE
-          Container(
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(28),
-              ),
-            ),
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CustomHeader(
-                  businessName: selectedBusiness,
-                  businesses: businesses,
-                  onBusinessChanged: (value) {
-                    setState(() => selectedBusiness = value);
-                  },
-                  onCreateBusiness: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AddBusinessScreen(),
-                      ),
-                    );
-                  },
-                  onLogoTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const BusinessSettingsScreen(),
-                    ),
-                  ),
-                  onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
-                ),
-
-                const SizedBox(height: 16),
-
-                const Text(
-                  'Total Balance',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Gray_palette.gray11,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-
-                const SizedBox(height: 4),
-
-                Text(
-                  '\$18,099.50',
-                  style: AppTypography.heading1,
-                ),
-
-                const SizedBox(height: 14),
-
-                CustomeGraph(chartData: chartData),
-              ],
-            ),
-          ),
-
-          // INCOME AND EXPENSE BUTTONS
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => _openRecordTransaction('Income'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: BrandColor.brand6,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      minimumSize: const Size(double.infinity, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                    ),
-                    icon: const Icon(CupertinoIcons.chevron_down_circle, size: 20),
-                    label: const Text(
-                      'Income',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () => _openRecordTransaction('Expense'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: BrandColor.brand11,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      minimumSize: const Size(double.infinity, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(24),
-                      ),
-                    ),
-                    icon: const Icon(CupertinoIcons.chevron_up_circle, size: 20),
-                    label: const Text(
-                      'Expense',
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // RECENT TRANSACTIONS
-          Expanded(
+          SliverToBoxAdapter(
             child: Container(
               width: double.infinity,
               decoration: const BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(28),
+                  bottom: Radius.circular(28),
                 ),
               ),
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Recent Transactions',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: BrandColor.brand1,
+                  CustomHeader(
+                    businessName: selectedBusiness,
+                    businesses: businesses,
+                    onBusinessChanged: (value) {
+                      setState(() => selectedBusiness = value);
+                    },
+                    onCreateBusiness: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const AddBusinessScreen(),
+                        ),
+                      );
+                    },
+                    onLogoTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const BusinessSettingsScreen(),
+                      ),
+                    ),
+                    onMenuTap: () => _scaffoldKey.currentState?.openEndDrawer(),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  const Text(
+                    'Total Balance',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Gray_palette.gray11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+
+                  const SizedBox(height: 4),
+
+                  Text(
+                    '\$18,099.50',
+                    style: AppTypography.heading1,
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  CustomeGraph(chartData: chartData),
+                ],
+              ),
+            ),
+          ),
+
+          // INCOME AND EXPENSE BUTTONS
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _openRecordTransaction('Income'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: BrandColor.brand6,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
                         ),
                       ),
-                      Icon(Icons.chevron_right, color: BrandColor.brand1),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Expanded(
-                    child: ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(
-                        parent: BouncingScrollPhysics(),
+                      icon: const Icon(CupertinoIcons.chevron_down_circle, size: 20),
+                      label: const Text(
+                        'Income',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                       ),
-                      padding: const EdgeInsets.only(bottom: 20),
-                      itemCount: transactions.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 12),
-                      itemBuilder: (context, index) =>
-                          TransactionCard(tx: transactions[index]),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => _openRecordTransaction('Expense'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: BrandColor.brand11,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        minimumSize: const Size(double.infinity, 48),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                      ),
+                      icon: const Icon(CupertinoIcons.chevron_up_circle, size: 20),
+                      label: const Text(
+                        'Expense',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
+          ),
+
+          // RECENT TRANSACTIONS
+          DecoratedSliver(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(28),
+              ),
+            ),
+            sliver: SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  const SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Recent Transactions',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: BrandColor.brand1,
+                              ),
+                            ),
+                            Icon(Icons.chevron_right, color: BrandColor.brand1),
+                          ],
+                        ),
+                        SizedBox(height: 14),
+                      ],
+                    ),
+                  ),
+                  SliverList.separated(
+                    itemCount: transactions.length,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemBuilder: (context, index) =>
+                        TransactionCard(tx: transactions[index]),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SliverFillRemaining(
+            hasScrollBody: false,
+            child: ColoredBox(color: Colors.white),
           ),
         ],
       ),

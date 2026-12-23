@@ -1,5 +1,4 @@
 import 'package:expense_tracker/constants/color.dart';
-import 'package:expense_tracker/screens/create_project_screen.dart';
 import 'package:expense_tracker/screens/dashboard_screen.dart';
 import 'package:expense_tracker/widgets/field_label.dart';
 import 'package:flutter/material.dart';
@@ -59,13 +58,17 @@ class _AddBusinessScreenState extends State<AddBusinessScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             // TOP SPACING
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28.0),
@@ -208,6 +211,9 @@ class _AddBusinessScreenState extends State<AddBusinessScreen> {
               'assets/images/mountain_banner.png',
               width: double.infinity,
               fit: BoxFit.fill,
+            ),
+                ],
+              ),
             ),
           ],
         ),

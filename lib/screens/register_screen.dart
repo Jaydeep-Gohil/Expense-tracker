@@ -39,7 +39,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => const VerifyEmailScreen(email: 'shree.ram@example.com'),
+        builder: (context) =>
+            VerifyEmailScreen(email: emailController.text.trim()),
       ),
     );
 
@@ -55,7 +56,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      resizeToAvoidBottomInset: false,
       backgroundColor: Gray_palette.gray1,
       body: SafeArea(
         bottom: false,

@@ -37,10 +37,48 @@ class _RecordTransactionScreenState extends State<RecordTransactionScreen> {
         widget.initialTransactionType == 'Expense' ? 'Expense' : 'Income';
   }
 
+  static const List<String> _monthNames = [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ];
+
+  String _formatDate(DateTime date) {
+    final day = date.day;
+    String suffix;
+    if (day >= 11 && day <= 13) {
+      suffix = 'th';
+    } else {
+      switch (day % 10) {
+        case 1:
+          suffix = 'st';
+          break;
+        case 2:
+          suffix = 'nd';
+          break;
+        case 3:
+          suffix = 'rd';
+          break;
+        default:
+          suffix = 'th';
+      }
+    }
+    return '$day$suffix ${_monthNames[date.month - 1]} ${date.year}';
+  }
+
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime(2026, 4, 18),
+      initialDate: DateTime.now(),
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
       builder: (context, child) {
@@ -57,10 +95,9 @@ class _RecordTransactionScreenState extends State<RecordTransactionScreen> {
       },
     );
 
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
-        // Format  'Date Month year'
-        dateController.text = "${picked.day}th April ${picked.year}";
+        dateController.text = _formatDate(picked);
       });
     }
   }
@@ -92,11 +129,15 @@ class _RecordTransactionScreenState extends State<RecordTransactionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                children: [
             //SPACED
             Expanded(
               child: Padding(
@@ -261,6 +302,11 @@ class _RecordTransactionScreenState extends State<RecordTransactionScreen> {
                           if (value == null || value.trim().isEmpty) {
                             return 'Please enter amount';
                           }
+                          final cleaned = value.trim().replaceAll(',', '');
+                          final parsed = double.tryParse(cleaned);
+                          if (parsed == null || parsed <= 0) {
+                            return 'Please enter a valid amount';
+                          }
                           return null;
                         },
                       ),
@@ -336,6 +382,9 @@ class _RecordTransactionScreenState extends State<RecordTransactionScreen> {
               'assets/images/mountain_banner.png',
               width: double.infinity,
               fit: BoxFit.fill,
+            ),
+                ],
+              ),
             ),
           ],
         ),

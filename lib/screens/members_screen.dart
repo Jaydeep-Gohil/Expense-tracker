@@ -123,7 +123,7 @@ class _MembersScreenState extends State<MembersScreen> {
     final isArchived = member['isArchived'] == true;
     showModalBottomSheet(
       context: context,
-      backgroundColor: AppColor.primary,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),

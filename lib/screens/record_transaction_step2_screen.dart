@@ -70,11 +70,15 @@ class _RecordTransactionStep2ScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          children: [
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                children: [
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28.0),
@@ -199,6 +203,9 @@ class _RecordTransactionStep2ScreenState
               'assets/images/mountain_banner.png',
               width: double.infinity,
               fit: BoxFit.fill,
+            ),
+                ],
+              ),
             ),
           ],
         ),

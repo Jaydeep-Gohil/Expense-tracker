@@ -41,6 +41,8 @@ class LabeledDropdownField extends StatelessWidget {
               value: option,
               child: Text(
                 option,
+                overflow: TextOverflow.ellipsis,
+                maxLines: 1,
                 style: const TextStyle(
                   fontSize: 14,
                   color: BrandColor.brand1,

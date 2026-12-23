@@ -1,5 +1,4 @@
 import 'package:expense_tracker/constants/color.dart';
-import 'package:expense_tracker/screens/create_party_screen.dart';
 import 'package:expense_tracker/widgets/field_label.dart';
 import 'package:flutter/material.dart';
 
@@ -10,10 +9,10 @@ class AddAccountScreen extends StatefulWidget {
   const AddAccountScreen({super.key});
 
   @override
-  State<AddAccountScreen> createState() => _AddBusinessScreenState();
+  State<AddAccountScreen> createState() => _AddAccountScreenState();
 }
 
-class _AddBusinessScreenState extends State<AddAccountScreen> {
+class _AddAccountScreenState extends State<AddAccountScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController nameController =
@@ -59,13 +58,17 @@ class _AddBusinessScreenState extends State<AddAccountScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: CustomScrollView(
+          physics: const BouncingScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
             // TOP SPACING
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 28.0),
@@ -187,6 +190,10 @@ class _AddBusinessScreenState extends State<AddAccountScreen> {
                         if (value == null || value.trim().isEmpty) {
                           return 'Please enter Balance';
                         }
+                        final cleaned = value.trim().replaceAll(',', '');
+                        if (double.tryParse(cleaned) == null) {
+                          return 'Please enter a valid number';
+                        }
                         return null;
                       },
                     ),
@@ -226,6 +233,9 @@ class _AddBusinessScreenState extends State<AddAccountScreen> {
               'assets/images/mountain_banner.png',
               width: double.infinity,
               fit: BoxFit.fill,
+            ),
+                ],
+              ),
             ),
           ],
         ),
