@@ -1,23 +1,31 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
-import 'add_account_screen.dart';
+import '../models/account.dart';
+import '../providers/app_state.dart';
+import '../services/supabase_service.dart';
+import '../utils/formatters.dart';
 import '../widgets/account_card.dart';
 import '../widgets/account_filter_sheet.dart';
 import '../widgets/custom_header.dart';
+import 'add_account_screen.dart';
 
 class WalletsScreen extends StatefulWidget {
   final String? businessName;
+  final String? currency;
   final List<String>? businesses;
   final ValueChanged<String>? onBusinessChanged;
+  final VoidCallback? onCreateBusiness;
   final VoidCallback? onLogoTap;
   final VoidCallback? onMenuTap;
 
   const WalletsScreen({
     super.key,
     this.businessName,
+    this.currency,
     this.businesses,
     this.onBusinessChanged,
+    this.onCreateBusiness,
     this.onLogoTap,
     this.onMenuTap,
   });
@@ -25,67 +33,13 @@ class WalletsScreen extends StatefulWidget {
   @override
   State<WalletsScreen> createState() => _WalletsScreenState();
 }
-class _WalletsScreenState extends State<WalletsScreen> {
-  static const List<String> _defaultBusinesses = [
-    'Sylvorn Labs',
-    'Sylvorn Tech',
-    'Sylvorn Global',
-  ];
 
+class _WalletsScreenState extends State<WalletsScreen> {
   final TextEditingController searchController = TextEditingController();
 
-  String _selectedBusiness = 'Sylvorn Labs';
   DateTimeRange? selectedDateRange;
   String selectedKind = 'All';
   String selectedArchive = 'All';
-
-  final List<Map<String, dynamic>> accounts = [
-    {
-      'name': 'Kotak Mahindra Bank',
-      'kind': 'Bank Account',
-      'balance': 1899,
-      'openingBalance': 918,
-      'createdAt': DateTime(2026, 1, 10),
-      'isArchived': false,
-      'icon': Icons.account_balance_outlined,
-    },
-    {
-      'name': 'Pocket Wallet',
-      'kind': 'Cash',
-      'balance': 1899,
-      'openingBalance': 918,
-      'createdAt': DateTime(2026, 2, 14),
-      'isArchived': false,
-      'icon': Icons.payments_outlined,
-    },
-    {
-      'name': 'Kotak White Reserve Credit Card',
-      'kind': 'Credit Card',
-      'balance': 1899,
-      'openingBalance': 918,
-      'createdAt': DateTime(2026, 4, 18),
-      'isArchived': false,
-      'icon': Icons.credit_card_outlined,
-    },
-    {
-      'name': 'PayTm',
-      'kind': 'Digital Wallet',
-      'balance': 1899,
-      'openingBalance': 918,
-      'createdAt': DateTime(2026, 6, 1),
-      'isArchived': false,
-      'icon': Icons.account_balance_wallet_outlined,
-    },
-    {
-      'name': 'Miscellaneous',
-      'kind': 'Other',
-      'balance': 1899,
-      'openingBalance': 918,
-      'createdAt': DateTime(2026, 8, 15),
-      'isArchived': false,
-      'icon': Icons.savings_outlined,
-    },
-  ];
 
   @override
   void dispose() {
@@ -93,24 +47,24 @@ class _WalletsScreenState extends State<WalletsScreen> {
     super.dispose();
   }
 
-  List<Map<String, dynamic>> get filteredAccounts {
+  List<Account> _filtered(List<Account> accounts) {
     final query = searchController.text.trim().toLowerCase();
 
     return accounts.where((account) {
       final matchesSearch =
-          account['name'].toString().toLowerCase().contains(query) ||
-              account['kind'].toString().toLowerCase().contains(query);
+          account.name.toLowerCase().contains(query) ||
+          account.kindLabel.toLowerCase().contains(query);
       final matchesKind =
-          selectedKind == 'All' || account['kind'] == selectedKind;
+          selectedKind == 'All' || account.kindLabel == selectedKind;
 
-      final isArchived = account['isArchived'] == true;
-      final matchesArchive = selectedArchive == 'All' ||
-          (selectedArchive == 'Archived' && isArchived) ||
-          (selectedArchive == 'Active' && !isArchived);
+      final matchesArchive =
+          selectedArchive == 'All' ||
+          (selectedArchive == 'Archived' && account.isArchived) ||
+          (selectedArchive == 'Active' && !account.isArchived);
 
       bool matchesDate = true;
       if (selectedDateRange != null) {
-        final created = account['createdAt'] as DateTime;
+        final created = account.createdAt;
         final start = DateTime(
           selectedDateRange!.start.year,
           selectedDateRange!.start.month,
@@ -120,6 +74,9 @@ class _WalletsScreenState extends State<WalletsScreen> {
           selectedDateRange!.end.year,
           selectedDateRange!.end.month,
           selectedDateRange!.end.day,
+          23,
+          59,
+          59,
         );
         matchesDate = !created.isBefore(start) && !created.isAfter(end);
       }
@@ -151,8 +108,8 @@ class _WalletsScreenState extends State<WalletsScreen> {
     );
   }
 
-  void showAccountDetails(Map<String, dynamic> account) {
-    final isArchived = account['isArchived'] == true;
+  void showAccountDetails(AppState appState, Account account) {
+    final currencyCode = appState.currentCurrencyCode;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -167,7 +124,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                account['name'] as String,
+                account.name,
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -175,37 +132,116 @@ class _WalletsScreenState extends State<WalletsScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Account Type: ${account['kind']}'),
+              Text('Account Type: ${account.kindLabel}'),
               const SizedBox(height: 8),
-              Text('Current Balance: \$${account['balance']}'),
+              Text(
+                'Current Balance: ${AppFormatters.currency(account.currentBalance, currencyCode: currencyCode)}',
+              ),
               const SizedBox(height: 8),
-              Text('Opening Balance: \$${account['openingBalance']}'),
+              Text(
+                'Opening Balance: ${AppFormatters.currency(account.openingBalance, currencyCode: currencyCode)}',
+              ),
               const SizedBox(height: 8),
-              Text('State: ${isArchived ? 'Archived' : 'Active'}'),
+              Text('State: ${account.isArchived ? 'Archived' : 'Active'}'),
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColor.primary,
-                    side: const BorderSide(color: AppColor.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
+              if (appState.canWrite)
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColor.primary,
+                      side: const BorderSide(color: AppColor.primary),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(sheetContext);
+                      try {
+                        await appState.toggleAccountArchived(account);
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(SupabaseService.formatError(e)),
+                          ),
+                        );
+                      }
+                    },
+                    child: Text(
+                      account.isArchived
+                          ? 'Unarchive Account'
+                          : 'Archive Account',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
-                  onPressed: () {
-                    setState(() {
-                      account['isArchived'] = !isArchived;
-                    });
-                    Navigator.pop(sheetContext);
-                  },
-                  child: Text(
-                    isArchived ? 'Unarchive Account' : 'Archive Account',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              if (appState.canManageMembers) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: BrandColor.brand11,
+                      side: const BorderSide(color: BrandColor.brand11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(sheetContext);
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          backgroundColor: Colors.white,
+                          title: const Text('Delete Account?'),
+                          content: Text(
+                            'Are you sure you want to delete "${account.name}"? '
+                            'This cannot be undone.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, true),
+                              style: TextButton.styleFrom(
+                                foregroundColor: BrandColor.brand11,
+                              ),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true || !mounted) return;
+                      try {
+                        await appState.deleteAccount(account.id);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Account deleted.')),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(SupabaseService.formatError(e)),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    label: const Text(
+                      'Delete Account',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
         );
@@ -213,10 +249,7 @@ class _WalletsScreenState extends State<WalletsScreen> {
     );
   }
 
-  Widget _roundButton({
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
+  Widget _roundButton({required IconData icon, required VoidCallback onTap}) {
     return Material(
       color: Colors.white,
       shape: const CircleBorder(),
@@ -234,8 +267,13 @@ class _WalletsScreenState extends State<WalletsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeBusiness = widget.businessName ?? _selectedBusiness;
-    final availableBusinesses = widget.businesses ?? _defaultBusinesses;
+    final appState = AppScope.of(context);
+    final activeBusiness =
+        widget.businessName ?? appState.selectedBusiness?.name ?? '';
+    final availableBusinesses =
+        widget.businesses ?? appState.businesses.map((b) => b.name).toList();
+    final currencyCode = widget.currency ?? appState.currentCurrencyCode;
+    final filteredAccounts = _filtered(appState.accounts);
 
     return Scaffold(
       backgroundColor: AppColor.primary,
@@ -251,15 +289,12 @@ class _WalletsScreenState extends State<WalletsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: CustomHeader(
                 businessName: activeBusiness,
+                currency: currencyCode,
                 logoIcon: Icons.account_balance_wallet,
                 businesses: availableBusinesses,
-                onBusinessChanged: (value) {
-                  if (widget.onBusinessChanged != null) {
-                    widget.onBusinessChanged!(value);
-                  } else {
-                    setState(() => _selectedBusiness = value);
-                  }
-                },
+                onBusinessChanged:
+                    widget.onBusinessChanged ?? appState.switchBusinessByName,
+                onCreateBusiness: widget.onCreateBusiness,
                 onLogoTap: widget.onLogoTap,
                 onMenuTap: widget.onMenuTap,
               ),
@@ -322,26 +357,46 @@ class _WalletsScreenState extends State<WalletsScreen> {
 
             // ACCOUNTS LIST
             Expanded(
-              child: filteredAccounts.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No accounts found',
-                        style: TextStyle(color: Colors.white, fontSize: 16),
+              child: RefreshIndicator(
+                color: AppColor.primary,
+                onRefresh: appState.refreshBusinessData,
+                child: filteredAccounts.isEmpty
+                    ? ListView(
+                        children: const [
+                          SizedBox(height: 120),
+                          Center(
+                            child: Text(
+                              'No accounts found',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        itemCount: filteredAccounts.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 18),
+                        itemBuilder: (context, index) {
+                          final account = filteredAccounts[index];
+                          return AccountCard(
+                            currencyCode: currencyCode,
+                            account: {
+                              'name': account.name,
+                              'kind': account.kindLabel,
+                              'balance': account.currentBalance,
+                              'openingBalance': account.openingBalance,
+                              'createdAt': account.createdAt,
+                              'isArchived': account.isArchived,
+                            },
+                            onTap: () => showAccountDetails(appState, account),
+                          );
+                        },
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      itemCount: filteredAccounts.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 18),
-                      itemBuilder: (context, index) {
-                        final account = filteredAccounts[index];
-                        return AccountCard(
-                          account: account,
-                          onTap: () => showAccountDetails(account),
-                        );
-                      },
-                    ),
+              ),
             ),
           ],
         ),

@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_typography.dart';
 import '../constants/color.dart';
+import '../utils/formatters.dart';
 
 class AccountCard extends StatelessWidget {
   final Map<String, dynamic> account;
+  final String currencyCode;
   final VoidCallback onTap;
 
   const AccountCard({
     super.key,
     required this.account,
+    this.currencyCode = 'INR',
     required this.onTap,
   });
 
@@ -28,12 +31,8 @@ class AccountCard extends StatelessWidget {
     }
   }
 
-  String _formatAmount(num value) {
-    if (value == value.roundToDouble()) {
-      return '\$${value.toInt()}';
-    }
-    return '\$${value.toStringAsFixed(2)}';
-  }
+  String _formatAmount(num value) =>
+      AppFormatters.currency(value, currencyCode: currencyCode);
 
   @override
   Widget build(BuildContext context) {

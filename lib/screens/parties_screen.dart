@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
-import 'create_party_screen.dart';
+import '../models/party.dart';
+import '../providers/app_state.dart';
+import '../services/supabase_service.dart';
 import '../widgets/custom_header.dart';
 import '../widgets/party_card.dart';
 import '../widgets/party_filter_sheet.dart';
+import 'create_party_screen.dart';
 
 class PartiesScreen extends StatefulWidget {
   final String? businessName;
+  final String? currency;
   final List<String>? businesses;
   final ValueChanged<String>? onBusinessChanged;
+  final VoidCallback? onCreateBusiness;
   final VoidCallback? onLogoTap;
   final VoidCallback? onMenuTap;
 
   const PartiesScreen({
     super.key,
     this.businessName,
+    this.currency,
     this.businesses,
     this.onBusinessChanged,
+    this.onCreateBusiness,
     this.onLogoTap,
     this.onMenuTap,
   });
@@ -27,57 +34,11 @@ class PartiesScreen extends StatefulWidget {
 }
 
 class _PartiesScreenState extends State<PartiesScreen> {
-  static const List<String> _defaultBusinesses = [
-    'Sylvorn Labs',
-    'Sylvorn Tech',
-    'Sylvorn Global',
-  ];
-
   final TextEditingController searchController = TextEditingController();
 
-  String _selectedBusiness = 'Sylvorn Labs';
   DateTimeRange? selectedDateRange;
   String selectedKind = 'All';
   String selectedArchive = 'All';
-
-  final List<Map<String, dynamic>> parties = [
-    {
-      'name': 'Jenil Desai',
-      'kind': 'Customer',
-      'phone': '+91 97377 53131',
-      'email': 'jenil.desai@labs.sylvorn.com',
-      'createdAt': DateTime(2026, 1, 10),
-      'isArchived': false,
-      'icon': Icons.account_balance_outlined,
-    },
-    {
-      'name': 'Parth Kachhela',
-      'kind': 'Vendor / Supplier',
-      'phone': '+91 97377 53131',
-      'email': 'jenil.desai@labs.sylvorn.com',
-      'createdAt': DateTime(2026, 2, 14),
-      'isArchived': false,
-      'icon': Icons.account_balance_outlined,
-    },
-    {
-      'name': 'Jaydeep Gohil',
-      'kind': 'Employee',
-      'phone': '+91 97377 53131',
-      'email': 'jenil.desai@labs.sylvorn.com',
-      'createdAt': DateTime(2026, 4, 18),
-      'isArchived': false,
-      'icon': Icons.account_box_outlined,
-    },
-    {
-      'name': 'Keval Chauhan',
-      'kind': 'Other',
-      'phone': '+91 97377 53131',
-      'email': 'jenil.desai@labs.sylvorn.com',
-      'createdAt': DateTime(2026, 6, 1),
-      'isArchived': false,
-      'icon': Icons.account_balance_outlined,
-    },
-  ];
 
   @override
   void dispose() {
@@ -85,26 +46,24 @@ class _PartiesScreenState extends State<PartiesScreen> {
     super.dispose();
   }
 
-  List<Map<String, dynamic>> get filteredParties {
+  List<Party> _filtered(List<Party> parties) {
     final query = searchController.text.trim().toLowerCase();
 
     return parties.where((party) {
-      final matchesSearch =
-          party['name'].toString().toLowerCase().contains(query) ||
-              party['kind'].toString().toLowerCase().contains(query) ||
-              party['phone'].toString().toLowerCase().contains(query) ||
-              party['email'].toString().toLowerCase().contains(query);
+      final matchesSearch = party.name.toLowerCase().contains(query) ||
+          party.typeLabel.toLowerCase().contains(query) ||
+          (party.phone?.toLowerCase().contains(query) ?? false) ||
+          (party.email?.toLowerCase().contains(query) ?? false);
       final matchesKind =
-          selectedKind == 'All' || party['kind'] == selectedKind;
+          selectedKind == 'All' || party.typeLabel == selectedKind;
 
-      final isArchived = party['isArchived'] == true;
-      final matchesArchive = selectedArchive == 'All' ||
-          (selectedArchive == 'Archived' && isArchived) ||
-          (selectedArchive == 'Active' && !isArchived);
+      // Parties table only exposes non-deleted rows (soft-deleted via deleted_at).
+      final matchesArchive =
+          selectedArchive == 'All' || selectedArchive == 'Active';
 
       bool matchesDate = true;
       if (selectedDateRange != null) {
-        final created = party['createdAt'] as DateTime;
+        final created = party.createdAt;
         final start = DateTime(
           selectedDateRange!.start.year,
           selectedDateRange!.start.month,
@@ -114,6 +73,9 @@ class _PartiesScreenState extends State<PartiesScreen> {
           selectedDateRange!.end.year,
           selectedDateRange!.end.month,
           selectedDateRange!.end.day,
+          23,
+          59,
+          59,
         );
         matchesDate = !created.isBefore(start) && !created.isAfter(end);
       }
@@ -145,8 +107,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
     );
   }
 
-  void showPartyDetails(Map<String, dynamic> party) {
-    final isArchived = party['isArchived'] == true;
+  void showPartyDetails(AppState appState, Party party) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -161,7 +122,7 @@ class _PartiesScreenState extends State<PartiesScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                party['name'] as String,
+                party.name,
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -169,37 +130,59 @@ class _PartiesScreenState extends State<PartiesScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Text('Type: ${party['kind']}'),
-              const SizedBox(height: 8),
-              Text('Phone: ${party['phone']}'),
-              const SizedBox(height: 8),
-              Text('Email: ${party['email']}'),
-              const SizedBox(height: 8),
-              Text('State: ${isArchived ? 'Archived' : 'Active'}'),
+              Text('Type: ${party.typeLabel}'),
+              if (party.phone?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 8),
+                Text('Phone: ${party.phone}'),
+              ],
+              if (party.email?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 8),
+                Text('Email: ${party.email}'),
+              ],
+              if (party.address?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 8),
+                Text('Address: ${party.address}'),
+              ],
+              if (party.notes?.trim().isNotEmpty == true) ...[
+                const SizedBox(height: 8),
+                Text('Notes: ${party.notes}'),
+              ],
               const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColor.primary,
-                    side: const BorderSide(color: AppColor.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
+              if (appState.canManageMembers)
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: BrandColor.brand11,
+                      side: const BorderSide(color: BrandColor.brand11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(sheetContext);
+                      try {
+                        await appState.deleteParty(party.id);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Party deleted.')),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(SupabaseService.formatError(e)),
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text(
+                      'Delete Party',
+                      style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
-                  onPressed: () {
-                    setState(() {
-                      party['isArchived'] = !isArchived;
-                    });
-                    Navigator.pop(sheetContext);
-                  },
-                  child: Text(
-                    isArchived ? 'Unarchive Party' : 'Archive Party',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
                 ),
-              ),
             ],
           ),
         );
@@ -228,8 +211,13 @@ class _PartiesScreenState extends State<PartiesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeBusiness = widget.businessName ?? _selectedBusiness;
-    final availableBusinesses = widget.businesses ?? _defaultBusinesses;
+    final appState = AppScope.of(context);
+    final activeBusiness =
+        widget.businessName ?? appState.selectedBusiness?.name ?? '';
+    final availableBusinesses = widget.businesses ??
+        appState.businesses.map((b) => b.name).toList();
+    final currencyCode = widget.currency ?? appState.currentCurrencyCode;
+    final filteredParties = _filtered(appState.parties);
 
     return Scaffold(
       backgroundColor: AppColor.primary,
@@ -245,15 +233,12 @@ class _PartiesScreenState extends State<PartiesScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: CustomHeader(
                 businessName: activeBusiness,
+                currency: currencyCode,
                 logoIcon: Icons.group,
                 businesses: availableBusinesses,
-                onBusinessChanged: (value) {
-                  if (widget.onBusinessChanged != null) {
-                    widget.onBusinessChanged!(value);
-                  } else {
-                    setState(() => _selectedBusiness = value);
-                  }
-                },
+                onBusinessChanged:
+                    widget.onBusinessChanged ?? appState.switchBusinessByName,
+                onCreateBusiness: widget.onCreateBusiness,
                 onLogoTap: widget.onLogoTap,
                 onMenuTap: widget.onMenuTap,
               ),
@@ -316,26 +301,42 @@ class _PartiesScreenState extends State<PartiesScreen> {
 
             // PARTIES LIST
             Expanded(
-              child: filteredParties.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No parties found',
-                        style: TextStyle(color: Colors.white, fontSize: 16),
+              child: RefreshIndicator(
+                color: AppColor.primary,
+                onRefresh: appState.refreshBusinessData,
+                child: filteredParties.isEmpty
+                    ? ListView(
+                        children: const [
+                          SizedBox(height: 120),
+                          Center(
+                            child: Text(
+                              'No parties found',
+                              style:
+                                  TextStyle(color: Colors.white, fontSize: 16),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        itemCount: filteredParties.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 18),
+                        itemBuilder: (context, index) {
+                          final party = filteredParties[index];
+                          return PartyCard(
+                            party: {
+                              'name': party.name,
+                              'kind': party.typeLabel,
+                              'phone': party.phone ?? '',
+                              'email': party.email ?? '',
+                              'createdAt': party.createdAt,
+                            },
+                            onTap: () => showPartyDetails(appState, party),
+                          );
+                        },
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      itemCount: filteredParties.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 18),
-                      itemBuilder: (context, index) {
-                        final party = filteredParties[index];
-                        return PartyCard(
-                          party: party,
-                          onTap: () => showPartyDetails(party),
-                        );
-                      },
-                    ),
+              ),
             ),
           ],
         ),

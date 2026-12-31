@@ -1,22 +1,32 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
-import 'create_project_screen.dart';
+import '../models/project.dart';
+import '../providers/app_state.dart';
+import '../services/supabase_service.dart';
+import '../utils/formatters.dart';
 import '../widgets/custom_header.dart';
 import '../widgets/project_card.dart';
 import '../widgets/project_filter_sheet.dart';
+import 'create_project_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
   final String? businessName;
+  final String? currency;
   final List<String>? businesses;
   final ValueChanged<String>? onBusinessChanged;
+  final VoidCallback? onCreateBusiness;
+  final VoidCallback? onLogoTap;
   final VoidCallback? onMenuTap;
 
   const ProjectsScreen({
     super.key,
     this.businessName,
+    this.currency,
     this.businesses,
     this.onBusinessChanged,
+    this.onCreateBusiness,
+    this.onLogoTap,
     this.onMenuTap,
   });
 
@@ -25,71 +35,11 @@ class ProjectsScreen extends StatefulWidget {
 }
 
 class _ProjectsScreenState extends State<ProjectsScreen> {
-  static const List<String> _defaultBusinesses = [
-    'Sylvorn Labs',
-    'Sylvorn Tech',
-    'Sylvorn Global',
-  ];
-
   final TextEditingController searchController = TextEditingController();
 
-  String _selectedBusiness = 'Sylvorn Labs';
   DateTimeRange? selectedDateRange;
   String selectedStatus = 'All';
   String selectedArchive = 'All';
-
-  final List<Map<String, dynamic>> projects = [
-    {
-      'name': 'Padmshakti - Website',
-      'startDate': '10th Jan 2026',
-      'endDate': '18th Apr 2026',
-      'startDateTime': DateTime(2026, 1, 10),
-      'endDateTime': DateTime(2026, 4, 18),
-      'status': 'Completed',
-      'isArchived': false,
-      'icon': Icons.check_circle_outline,
-    },
-    {
-      'name': 'Sylvorn Labs - Website',
-      'startDate': '18th Apr 2026',
-      'endDate': '09th Nov 2026',
-      'startDateTime': DateTime(2026, 4, 18),
-      'endDateTime': DateTime(2026, 11, 9),
-      'status': 'On Hold',
-      'isArchived': false,
-      'icon': Icons.pause_circle_outline,
-    },
-    {
-      'name': 'Soulful Tone - Mobile Application',
-      'startDate': '01st Jun 2026',
-      'endDate': '20th Dec 2026',
-      'startDateTime': DateTime(2026, 6, 1),
-      'endDateTime': DateTime(2026, 12, 20),
-      'status': 'Active',
-      'isArchived': false,
-      'icon': Icons.download_outlined,
-    },
-    {
-      'name': 'Voops - Mobile Application',
-      'startDate': '15th Aug 2026',
-      'endDate': '30th Nov 2026',
-      'startDateTime': DateTime(2026, 8, 15),
-      'endDateTime': DateTime(2026, 11, 30),
-      'status': 'Active',
-      'isArchived': false,
-      'icon': Icons.access_time,
-    },
-    {
-      'name': 'Legacy Portal - Web App',
-      'startDate': '01st Mar 2025',
-      'endDate': '15th Oct 2025',
-      'startDateTime': DateTime(2025, 3, 1),
-      'endDateTime': DateTime(2025, 10, 15),
-      'status': 'Completed',
-      'isArchived': true,
-      'icon': Icons.archive_outlined,
-    },
-  ];
 
   @override
   void dispose() {
@@ -97,26 +47,49 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     super.dispose();
   }
 
-  List<Map<String, dynamic>> get filteredProjects {
-    final query = searchController.text.toLowerCase();
+  IconData _iconForStatus(String status) {
+    switch (status.toLowerCase()) {
+      case 'closed':
+        return Icons.check_circle_outline;
+      case 'archived':
+        return Icons.archive_outlined;
+      default:
+        return Icons.folder_copy_outlined;
+    }
+  }
+
+  List<Project> _filtered(List<Project> projects) {
+    final query = searchController.text.trim().toLowerCase();
 
     return projects.where((project) {
       final matchesSearch =
-          project['name'].toString().toLowerCase().contains(query);
+          project.name.toLowerCase().contains(query) ||
+          (project.description?.toLowerCase().contains(query) ?? false);
       final matchesStatus =
-          selectedStatus == 'All' || project['status'] == selectedStatus;
+          selectedStatus == 'All' || project.statusLabel == selectedStatus;
 
-      final isArchived = project['isArchived'] == true;
-      final matchesArchive = selectedArchive == 'All' ||
-          (selectedArchive == 'Archived' && isArchived) ||
-          (selectedArchive == 'Active' && !isArchived);
+      final matchesArchive =
+          selectedArchive == 'All' ||
+          (selectedArchive == 'Archived' && project.isArchived) ||
+          (selectedArchive == 'Active' && !project.isArchived);
 
       bool matchesDate = true;
       if (selectedDateRange != null) {
-        final start = project['startDateTime'] as DateTime;
-        final end = (project['endDateTime'] as DateTime?) ?? start;
-        matchesDate = !end.isBefore(selectedDateRange!.start) &&
-            !start.isAfter(selectedDateRange!.end);
+        final created = project.createdAt;
+        final start = DateTime(
+          selectedDateRange!.start.year,
+          selectedDateRange!.start.month,
+          selectedDateRange!.start.day,
+        );
+        final end = DateTime(
+          selectedDateRange!.end.year,
+          selectedDateRange!.end.month,
+          selectedDateRange!.end.day,
+          23,
+          59,
+          59,
+        );
+        matchesDate = !created.isBefore(start) && !created.isAfter(end);
       }
 
       return matchesSearch && matchesStatus && matchesArchive && matchesDate;
@@ -146,15 +119,14 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     );
   }
 
-  void showProjectDetails(Map<String, dynamic> project) {
-    final isArchived = project['isArchived'] == true;
+  void showProjectDetails(AppState appState, Project project) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -162,22 +134,123 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                project['name'],
+                project.name,
                 style: const TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: AppColor.primary,
                 ),
               ),
-              const SizedBox(height: 16),
-              Text('Start Date: ${project['startDate']}'),
+              const SizedBox(height: 12),
+              if (project.description?.trim().isNotEmpty == true) ...[
+                Text(project.description!),
+                const SizedBox(height: 8),
+              ],
+              Text('Created: ${AppFormatters.ordinalDate(project.createdAt)}'),
               const SizedBox(height: 8),
-              Text('End Date: ${project['endDate']}'),
-              const SizedBox(height: 8),
-              Text('Status: ${project['status']}'),
-              const SizedBox(height: 8),
-              Text('State: ${isArchived ? 'Archived' : 'Active'}'),
-              const SizedBox(height: 20),
+              Text('Status: ${project.statusLabel}'),
+              if (appState.canWrite) ...[
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: ['Active', 'Closed', 'Archived'].map((statusLabel) {
+                    final isCurrent = project.statusLabel == statusLabel;
+                    return ChoiceChip(
+                      label: Text(statusLabel),
+                      selected: isCurrent,
+                      selectedColor: AppColor.primary,
+                      labelStyle: TextStyle(
+                        color: isCurrent ? Colors.white : AppColor.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      onSelected: (_) async {
+                        Navigator.pop(sheetContext);
+                        if (isCurrent) return;
+                        try {
+                          await appState.updateProjectStatus(
+                            project.id,
+                            statusLabel,
+                          );
+                        } catch (e) {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(SupabaseService.formatError(e)),
+                            ),
+                          );
+                        }
+                      },
+                    );
+                  }).toList(),
+                ),
+              ],
+              if (appState.canManageMembers) ...[
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: BrandColor.brand11,
+                      side: const BorderSide(color: BrandColor.brand11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(sheetContext);
+                      final confirmed = await showDialog<bool>(
+                        context: context,
+                        builder: (dialogContext) => AlertDialog(
+                          backgroundColor: Colors.white,
+                          title: const Text('Delete Project?'),
+                          content: Text(
+                            'Are you sure you want to delete "${project.name}"? '
+                            'This cannot be undone.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, false),
+                              child: const Text('Cancel'),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.pop(dialogContext, true),
+                              style: TextButton.styleFrom(
+                                foregroundColor: BrandColor.brand11,
+                              ),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirmed != true || !mounted) return;
+                      try {
+                        await appState.deleteProject(project.id);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Project deleted.')),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(SupabaseService.formatError(e)),
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.delete_outline, size: 20),
+                    label: const Text(
+                      'Delete Project',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
             ],
           ),
         );
@@ -185,10 +258,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     );
   }
 
-  Widget _roundButton({
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
+  Widget _roundButton({required IconData icon, required VoidCallback onTap}) {
     return Material(
       color: Colors.white,
       shape: const CircleBorder(),
@@ -206,8 +276,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final activeBusiness = widget.businessName ?? _selectedBusiness;
-    final availableBusinesses = widget.businesses ?? _defaultBusinesses;
+    final appState = AppScope.of(context);
+    final activeBusiness =
+        widget.businessName ?? appState.selectedBusiness?.name ?? '';
+    final availableBusinesses =
+        widget.businesses ?? appState.businesses.map((b) => b.name).toList();
+    final currencyCode = widget.currency ?? appState.currentCurrencyCode;
+    final filteredProjects = _filtered(appState.projects);
 
     return Scaffold(
       backgroundColor: AppColor.primary,
@@ -223,15 +298,13 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
               child: CustomHeader(
                 businessName: activeBusiness,
+                currency: currencyCode,
                 logoIcon: Icons.business,
                 businesses: availableBusinesses,
-                onBusinessChanged: (value) {
-                  if (widget.onBusinessChanged != null) {
-                    widget.onBusinessChanged!(value);
-                  } else {
-                    setState(() => _selectedBusiness = value);
-                  }
-                },
+                onBusinessChanged:
+                    widget.onBusinessChanged ?? appState.switchBusinessByName,
+                onCreateBusiness: widget.onCreateBusiness,
+                onLogoTap: widget.onLogoTap,
                 onMenuTap: widget.onMenuTap,
               ),
             ),
@@ -293,26 +366,47 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
 
             // PROJECT LIST
             Expanded(
-              child: filteredProjects.isEmpty
-                  ? const Center(
-                      child: Text(
-                        'No projects found',
-                        style: TextStyle(color: Colors.white, fontSize: 16),
+              child: RefreshIndicator(
+                color: AppColor.primary,
+                onRefresh: appState.refreshBusinessData,
+                child: filteredProjects.isEmpty
+                    ? ListView(
+                        children: const [
+                          SizedBox(height: 120),
+                          Center(
+                            child: Text(
+                              'No projects found',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ],
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        itemCount: filteredProjects.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 18),
+                        itemBuilder: (context, index) {
+                          final project = filteredProjects[index];
+                          return ProjectCard(
+                            project: {
+                              'name': project.name,
+                              'startDate': project.statusLabel,
+                              'endDate': AppFormatters.ordinalDate(
+                                project.createdAt,
+                              ),
+                              'status': project.statusLabel,
+                              'isArchived': project.isArchived,
+                              'icon': _iconForStatus(project.status),
+                            },
+                            onTap: () => showProjectDetails(appState, project),
+                          );
+                        },
                       ),
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.only(bottom: 20),
-                      itemCount: filteredProjects.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 18),
-                      itemBuilder: (context, index) {
-                        final project = filteredProjects[index];
-                        return ProjectCard(
-                          project: project,
-                          onTap: () => showProjectDetails(project),
-                        );
-                      },
-                    ),
+              ),
             ),
           ],
         ),

@@ -14,9 +14,12 @@ CREATE TABLE IF NOT EXISTS public.accounts (
   is_archived boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  deleted_at timestamptz,
-  UNIQUE (business_id, name)
+  deleted_at timestamptz
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_accounts_business_name_active
+  ON public.accounts (business_id, lower(name))
+  WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_accounts_business_id ON public.accounts (business_id);
 
@@ -41,9 +44,12 @@ CREATE TABLE IF NOT EXISTS public.categories (
   color text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  deleted_at timestamptz,
-  UNIQUE (business_id, name)
+  deleted_at timestamptz
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_business_name_active
+  ON public.categories (business_id, lower(name))
+  WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_categories_business_id ON public.categories (business_id);
 
@@ -68,9 +74,12 @@ CREATE TABLE IF NOT EXISTS public.projects (
   status text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'archived', 'closed')),
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  deleted_at timestamptz,
-  UNIQUE (business_id, name)
+  deleted_at timestamptz
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_projects_business_name_active
+  ON public.projects (business_id, lower(name))
+  WHERE deleted_at IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_projects_business_id ON public.projects (business_id);
 
@@ -84,9 +93,8 @@ CREATE TRIGGER trg_projects_set_updated_at
 BEFORE UPDATE ON public.projects FOR EACH ROW
 EXECUTE FUNCTION public.set_updated_at ();
 
--- =========================================================================
+
 -- parties (people + companies)
--- =========================================================================
 CREATE TABLE IF NOT EXISTS public.parties (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id uuid NOT NULL REFERENCES public.businesses (id) ON DELETE CASCADE,

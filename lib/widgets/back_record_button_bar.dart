@@ -8,6 +8,7 @@ class BackRecordButtonBar extends StatelessWidget {
   final VoidCallback onRecord;
   final String backLabel;
   final String recordLabel;
+  final bool isLoading;
 
   const BackRecordButtonBar({
     super.key,
@@ -15,6 +16,7 @@ class BackRecordButtonBar extends StatelessWidget {
     required this.onRecord,
     this.backLabel = 'Back',
     this.recordLabel = 'Record',
+    this.isLoading = false,
   });
 
   @override
@@ -41,16 +43,18 @@ class BackRecordButtonBar extends StatelessWidget {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: onBack,
+                onTap: isLoading ? null : onBack,
                 child: Container(
                   alignment: Alignment.center,
                   color: Colors.white,
                   child: Text(
                     backLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: BrandColor.brand1,
+                      color: isLoading
+                          ? BrandColor.brand1.withValues(alpha: 0.5)
+                          : BrandColor.brand1,
                     ),
                   ),
                 ),
@@ -60,23 +64,34 @@ class BackRecordButtonBar extends StatelessWidget {
             Expanded(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: onRecord,
+                onTap: isLoading ? null : onRecord,
                 child: Container(
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: BrandColor.brand1,
-                    borderRadius: BorderRadius.horizontal(
+                  decoration: BoxDecoration(
+                    color: isLoading
+                        ? BrandColor.brand1.withValues(alpha: 0.75)
+                        : BrandColor.brand1,
+                    borderRadius: const BorderRadius.horizontal(
                       left: Radius.circular(25),
                     ),
                   ),
-                  child: Text(
-                    recordLabel,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: isLoading
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          recordLabel,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
                 ),
               ),
             ),

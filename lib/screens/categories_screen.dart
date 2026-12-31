@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
-import 'create_category_screen.dart';
+import '../models/category.dart';
+import '../providers/app_state.dart';
+import '../services/supabase_service.dart';
 import '../widgets/category_card.dart';
 import '../widgets/category_filter_sheet.dart';
+import 'create_category_screen.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -19,49 +22,24 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
   String selectedKind = 'All';
   String selectedArchive = 'All';
 
-  final List<Map<String, dynamic>> categories = [
-    {
-      'name': 'Internships',
-      'kind': 'Income',
-      'color': const Color(0xFF39599D),
-      'createdAt': DateTime(2026, 1, 10),
-      'isArchived': false,
-      'icon': Icons.category_outlined,
-    },
-    {
-      'name': 'Office Supplies',
-      'kind': 'Expense',
-      'color': const Color(0xFF39599D),
-      'createdAt': DateTime(2026, 2, 14),
-      'isArchived': false,
-      'icon': Icons.category_outlined,
-    },
-  ];
-
   @override
   void dispose() {
     searchController.dispose();
     super.dispose();
   }
 
-  List<Map<String, dynamic>> get filteredCategories {
+  List<CategoryItem> _filtered(List<CategoryItem> categories) {
     final query = searchController.text.trim().toLowerCase();
 
     return categories.where((category) {
-      final matchesSearch =
-          category['name'].toString().toLowerCase().contains(query) ||
-              category['kind'].toString().toLowerCase().contains(query);
+      final matchesSearch = category.name.toLowerCase().contains(query) ||
+          category.kindLabel.toLowerCase().contains(query);
       final matchesKind =
-          selectedKind == 'All' || category['kind'] == selectedKind;
-
-      final isArchived = category['isArchived'] == true;
-      final matchesArchive = selectedArchive == 'All' ||
-          (selectedArchive == 'Archived' && isArchived) ||
-          (selectedArchive == 'Active' && !isArchived);
+          selectedKind == 'All' || category.kindLabel == selectedKind;
 
       bool matchesDate = true;
       if (selectedDateRange != null) {
-        final created = category['createdAt'] as DateTime;
+        final created = category.createdAt;
         final start = DateTime(
           selectedDateRange!.start.year,
           selectedDateRange!.start.month,
@@ -71,9 +49,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           selectedDateRange!.end.year,
           selectedDateRange!.end.month,
           selectedDateRange!.end.day,
+          23,
+          59,
+          59,
         );
         matchesDate = !created.isBefore(start) && !created.isAfter(end);
       }
+
+      // Categories table only exposes non-deleted rows (soft-deleted via deleted_at).
+      final matchesArchive =
+          selectedArchive == 'All' || selectedArchive == 'Active';
 
       return matchesSearch && matchesKind && matchesArchive && matchesDate;
     }).toList();
@@ -102,8 +87,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
     );
   }
 
-  void showCategoryDetails(Map<String, dynamic> category) {
-    final isArchived = category['isArchived'] == true;
+  void showCategoryDetails(AppState appState, CategoryItem category) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
@@ -117,42 +101,67 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                category['name'] as String,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: AppColor.primary,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text('Kind: ${category['kind']}'),
-              const SizedBox(height: 8),
-              Text('State: ${isArchived ? 'Archived' : 'Active'}'),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColor.primary,
-                    side: const BorderSide(color: AppColor.primary),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
+              Row(
+                children: [
+                  Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: category.color,
+                      shape: BoxShape.circle,
                     ),
                   ),
-                  onPressed: () {
-                    setState(() {
-                      category['isArchived'] = !isArchived;
-                    });
-                    Navigator.pop(sheetContext);
-                  },
-                  child: Text(
-                    isArchived ? 'Unarchive Category' : 'Archive Category',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      category.name,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                        color: AppColor.primary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text('Kind: ${category.kindLabel}'),
+              const SizedBox(height: 20),
+              if (appState.canManageMembers)
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: BrandColor.brand11,
+                      side: const BorderSide(color: BrandColor.brand11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(sheetContext);
+                      try {
+                        await appState.deleteCategory(category.id);
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Category deleted.')),
+                        );
+                      } catch (e) {
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(SupabaseService.formatError(e)),
+                          ),
+                        );
+                      }
+                    },
+                    child: const Text(
+                      'Delete Category',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         );
@@ -181,11 +190,23 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appState = AppScope.of(context);
+    final filteredCategories = _filtered(appState.categories);
+
     return Scaffold(
       backgroundColor: AppColor.primary,
+      appBar: AppBar(
+        backgroundColor: AppColor.primary,
+        elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        title: const Text(
+          'Categories',
+          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        ),
+      ),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Column(
             children: [
               // SEARCH, FILTER & ADD CATEGORY
@@ -237,26 +258,45 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
               // CATEGORIES LIST
               Expanded(
-                child: filteredCategories.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'No categories found',
-                          style: TextStyle(color: Colors.white, fontSize: 16),
+                child: RefreshIndicator(
+                  color: AppColor.primary,
+                  onRefresh: appState.refreshBusinessData,
+                  child: filteredCategories.isEmpty
+                      ? ListView(
+                          children: const [
+                            SizedBox(height: 120),
+                            Center(
+                              child: Text(
+                                'No categories found',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 20),
+                          itemCount: filteredCategories.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: 18),
+                          itemBuilder: (context, index) {
+                            final category = filteredCategories[index];
+                            return CategoryCard(
+                              category: {
+                                'name': category.name,
+                                'kind': category.kindLabel,
+                                'color': category.color,
+                                'createdAt': category.createdAt,
+                                'icon': Icons.category_outlined,
+                              },
+                              onTap: () =>
+                                  showCategoryDetails(appState, category),
+                            );
+                          },
                         ),
-                      )
-                    : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 20),
-                        itemCount: filteredCategories.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: 18),
-                        itemBuilder: (context, index) {
-                          final category = filteredCategories[index];
-                          return CategoryCard(
-                            category: category,
-                            onTap: () => showCategoryDetails(category),
-                          );
-                        },
-                      ),
+                ),
               ),
             ],
           ),

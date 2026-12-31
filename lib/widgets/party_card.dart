@@ -11,13 +11,10 @@ class PartyCard extends StatelessWidget {
   });
 
   static IconData iconForKind(String kind) {
-    switch (kind) {
-      case 'Employee':
-        return Icons.account_box_outlined;
-      case 'Customer':
-      case 'Vendor / Supplier':
-      case 'Other':
-        return Icons.account_balance_outlined;
+    switch (kind.toLowerCase()) {
+      case 'company':
+        return Icons.business_outlined;
+      case 'person':
       default:
         return Icons.person_outline;
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
+import '../providers/app_state.dart';
 import '../screens/account_profile_screen.dart';
 import '../screens/categories_screen.dart';
 import '../screens/members_screen.dart';
@@ -129,6 +130,21 @@ class DashboardDrawer extends StatelessWidget {
               title: const Text('Account / Profile'),
               trailing: const Icon(Icons.chevron_right, size: 20),
               onTap: () => _openPage(context, const AccountProfileScreen()),
+            ),
+
+            ListTile(
+              leading: const Icon(
+                Icons.logout,
+                color: BrandColor.brand11,
+              ),
+              title: const Text(
+                'Sign Out',
+                style: TextStyle(color: BrandColor.brand11),
+              ),
+              onTap: () async {
+                Navigator.pop(context);
+                await AppScope.read(context).signOut();
+              },
             ),
 
             const Spacer(),

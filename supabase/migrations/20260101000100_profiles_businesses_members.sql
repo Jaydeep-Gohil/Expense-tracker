@@ -6,6 +6,8 @@
 -- =========================================================================
 CREATE TABLE IF NOT EXISTS public.profiles (
   id uuid PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
+  full_name text,
+  email text,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -21,9 +23,15 @@ CREATE OR REPLACE FUNCTION public.handle_new_user () RETURNS TRIGGER LANGUAGE pl
 SET
   search_path = public AS $$
 BEGIN
-  INSERT INTO public.profiles (id)
-  VALUES (NEW.id)
-  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.profiles (id, full_name, email)
+  VALUES (
+    NEW.id,
+    NULLIF(trim(NEW.raw_user_meta_data ->> 'full_name'), ''),
+    NEW.email
+  )
+  ON CONFLICT (id) DO UPDATE
+    SET full_name = COALESCE(EXCLUDED.full_name, public.profiles.full_name),
+        email     = COALESCE(EXCLUDED.email, public.profiles.email);
   RETURN NEW;
 END;
 $$;
@@ -83,9 +91,8 @@ CREATE TRIGGER trg_business_members_set_updated_at
 BEFORE UPDATE ON public.business_members FOR EACH ROW
 EXECUTE FUNCTION public.set_updated_at ();
 
--- =========================================================================
 -- Auto-insert the owner into business_members when a business is created.
--- =========================================================================
+
 CREATE OR REPLACE FUNCTION public.handle_new_business () RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER
 SET
   search_path = public AS $$

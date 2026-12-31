@@ -3,11 +3,11 @@
 -- Roles: 'owner' > 'admin' > 'member' > 'viewer'.
 -- Write allowed for owner/admin/member; delete allowed for owner/admin.
 
--- =========================================================================
--- Helper: a single policy template via DO blocks to keep file readable.
--- =========================================================================
 
--- profiles -----------------------------------------------------------------
+-- Helper: a single policy template via DO blocks to keep file readable.
+
+
+-- profiles
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS profiles_read_own   ON public.profiles;
@@ -15,7 +15,10 @@ DROP POLICY IF EXISTS profiles_update_own ON public.profiles;
 DROP POLICY IF EXISTS profiles_insert_self ON public.profiles;
 
 CREATE POLICY profiles_read_own ON public.profiles
-FOR SELECT USING (id = auth.uid());
+FOR SELECT USING (
+  id = auth.uid()
+  OR public.shares_business_with(id)
+);
 
 CREATE POLICY profiles_update_own ON public.profiles
 FOR UPDATE USING (id = auth.uid()) WITH CHECK (id = auth.uid());
@@ -23,7 +26,8 @@ FOR UPDATE USING (id = auth.uid()) WITH CHECK (id = auth.uid());
 -- Inserts are done by the SECURITY DEFINER trigger handle_new_user(), so no
 -- client-facing insert policy is needed.
 
--- businesses ---------------------------------------------------------------
+-- businesses
+
 ALTER TABLE public.businesses ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS businesses_read   ON public.businesses;
@@ -33,8 +37,14 @@ DROP POLICY IF EXISTS businesses_delete ON public.businesses;
 
 CREATE POLICY businesses_read ON public.businesses
 FOR SELECT USING (
-  deleted_at IS NULL
-  AND public.is_business_member(id, auth.uid())
+  owner_id = auth.uid()
+  OR (
+    public.is_business_member(id, auth.uid())
+    AND (
+      deleted_at IS NULL
+      OR public.has_business_role(id, auth.uid(), ARRAY['owner','admin'])
+    )
+  )
 );
 
 CREATE POLICY businesses_insert ON public.businesses
@@ -55,7 +65,8 @@ FOR DELETE USING (
   public.has_business_role(id, auth.uid(), ARRAY['owner'])
 );
 
--- business_members ---------------------------------------------------------
+-- business_members
+
 ALTER TABLE public.business_members ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS bm_read   ON public.business_members;
@@ -85,9 +96,11 @@ FOR UPDATE USING (
 CREATE POLICY bm_delete ON public.business_members
 FOR DELETE USING (
   public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
+  AND role <> 'owner'
 );
 
--- accounts -----------------------------------------------------------------
+-- accounts
+
 ALTER TABLE public.accounts ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS accounts_read   ON public.accounts;
@@ -97,8 +110,11 @@ DROP POLICY IF EXISTS accounts_delete ON public.accounts;
 
 CREATE POLICY accounts_read ON public.accounts
 FOR SELECT USING (
-  deleted_at IS NULL
-  AND public.is_business_member(business_id, auth.uid())
+  public.is_business_member(business_id, auth.uid())
+  AND (
+    deleted_at IS NULL
+    OR public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
+  )
 );
 
 CREATE POLICY accounts_write ON public.accounts
@@ -118,7 +134,8 @@ FOR DELETE USING (
   public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
 );
 
--- categories ---------------------------------------------------------------
+-- categories
+
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS categories_read   ON public.categories;
@@ -128,8 +145,11 @@ DROP POLICY IF EXISTS categories_delete ON public.categories;
 
 CREATE POLICY categories_read ON public.categories
 FOR SELECT USING (
-  deleted_at IS NULL
-  AND public.is_business_member(business_id, auth.uid())
+  public.is_business_member(business_id, auth.uid())
+  AND (
+    deleted_at IS NULL
+    OR public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
+  )
 );
 
 CREATE POLICY categories_write ON public.categories
@@ -149,7 +169,8 @@ FOR DELETE USING (
   public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
 );
 
--- projects -----------------------------------------------------------------
+-- projects
+
 ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS projects_read   ON public.projects;
@@ -159,8 +180,11 @@ DROP POLICY IF EXISTS projects_delete ON public.projects;
 
 CREATE POLICY projects_read ON public.projects
 FOR SELECT USING (
-  deleted_at IS NULL
-  AND public.is_business_member(business_id, auth.uid())
+  public.is_business_member(business_id, auth.uid())
+  AND (
+    deleted_at IS NULL
+    OR public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
+  )
 );
 
 CREATE POLICY projects_write ON public.projects
@@ -180,7 +204,8 @@ FOR DELETE USING (
   public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
 );
 
--- parties ------------------------------------------------------------------
+-- parties
+
 ALTER TABLE public.parties ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS parties_read   ON public.parties;
@@ -190,8 +215,11 @@ DROP POLICY IF EXISTS parties_delete ON public.parties;
 
 CREATE POLICY parties_read ON public.parties
 FOR SELECT USING (
-  deleted_at IS NULL
-  AND public.is_business_member(business_id, auth.uid())
+  public.is_business_member(business_id, auth.uid())
+  AND (
+    deleted_at IS NULL
+    OR public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
+  )
 );
 
 CREATE POLICY parties_write ON public.parties
@@ -211,7 +239,8 @@ FOR DELETE USING (
   public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
 );
 
--- transactions -------------------------------------------------------------
+-- transactions
+
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS transactions_read   ON public.transactions;
@@ -221,8 +250,11 @@ DROP POLICY IF EXISTS transactions_delete ON public.transactions;
 
 CREATE POLICY transactions_read ON public.transactions
 FOR SELECT USING (
-  deleted_at IS NULL
-  AND public.is_business_member(business_id, auth.uid())
+  public.is_business_member(business_id, auth.uid())
+  AND (
+    deleted_at IS NULL
+    OR public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
+  )
 );
 
 CREATE POLICY transactions_write ON public.transactions
@@ -243,15 +275,21 @@ FOR DELETE USING (
   public.has_business_role(business_id, auth.uid(), ARRAY['owner','admin'])
 );
 
--- =========================================================================
 -- Grants: authenticated role can call helper functions.
--- =========================================================================
+
 GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+REVOKE ALL ON FUNCTION public.is_business_member(uuid, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.has_business_role(uuid, uuid, text[]) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.shares_business_with(uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.add_business_member_by_email(uuid, text, text) FROM PUBLIC;
 
 GRANT EXECUTE ON FUNCTION public.account_balance(uuid, uuid)  TO authenticated;
 GRANT EXECUTE ON FUNCTION public.business_totals(uuid, date, date) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_business_member(uuid, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.has_business_role(uuid, uuid, text[]) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.shares_business_with(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.add_business_member_by_email(uuid, text, text) TO authenticated;
 
 -- Default table privileges for authenticated.
 GRANT SELECT, INSERT, UPDATE, DELETE ON

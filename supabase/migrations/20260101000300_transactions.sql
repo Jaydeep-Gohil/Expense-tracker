@@ -58,10 +58,9 @@ CREATE TRIGGER trg_transactions_set_updated_at
 BEFORE UPDATE ON public.transactions FOR EACH ROW
 EXECUTE FUNCTION public.set_updated_at ();
 
--- =========================================================================
 -- Cross-business FK safety: every non-null FK must point to a row in the
 -- same business as the transaction.
--- =========================================================================
+
 CREATE OR REPLACE FUNCTION public.enforce_transaction_fk_business () RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
   v_fk_business uuid;
