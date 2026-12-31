@@ -8,6 +8,7 @@ import '../utils/formatters.dart';
 import '../widgets/account_card.dart';
 import '../widgets/account_filter_sheet.dart';
 import '../widgets/custom_header.dart';
+import '../widgets/skeleton_loading.dart';
 import 'add_account_screen.dart';
 
 class WalletsScreen extends StatefulWidget {
@@ -360,7 +361,28 @@ class _WalletsScreenState extends State<WalletsScreen> {
               child: RefreshIndicator(
                 color: AppColor.primary,
                 onRefresh: appState.refreshBusinessData,
-                child: filteredAccounts.isEmpty
+                child:
+                    appState.isLoadingBusinessData && filteredAccounts.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.only(bottom: 20),
+                        children: const [
+                          SkeletonLoading(
+                            child: Column(
+                              children: [
+                                ListCardSkeleton(),
+                                SizedBox(height: 18),
+                                ListCardSkeleton(),
+                                SizedBox(height: 18),
+                                ListCardSkeleton(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : filteredAccounts.isEmpty
                     ? ListView(
                         children: const [
                           SizedBox(height: 120),

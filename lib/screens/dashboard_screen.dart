@@ -13,6 +13,7 @@ import '../widgets/custom_bottom_nav_bar.dart';
 import '../widgets/custom_header.dart';
 import '../widgets/custome_graph.dart';
 import '../widgets/dashboard_drawer.dart';
+import '../widgets/skeleton_loading.dart';
 import '../widgets/transaction_card.dart';
 import 'business_settings_screen.dart';
 import 'parties_screen.dart';
@@ -326,20 +327,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           color: BrandColor.brand1,
                         ),
                       ),
-                      if (appState.isLoadingBusinessData)
-                        const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: BrandColor.brand1,
-                          ),
-                        )
-                      else
-                        const Icon(
-                          Icons.chevron_right,
-                          color: BrandColor.brand1,
-                        ),
+                      const Icon(Icons.chevron_right, color: BrandColor.brand1),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -347,7 +335,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     child: RefreshIndicator(
                       color: BrandColor.brand1,
                       onRefresh: appState.refreshBusinessData,
-                      child: txMaps.isEmpty
+                      child: appState.isLoadingBusinessData && txMaps.isEmpty
+                          ? ListView(
+                              physics: const AlwaysScrollableScrollPhysics(
+                                parent: BouncingScrollPhysics(),
+                              ),
+                              padding: const EdgeInsets.only(bottom: 20),
+                              children: const [
+                                SkeletonLoading(
+                                  child: Column(
+                                    children: [
+                                      TransactionCardSkeleton(),
+                                      SizedBox(height: 12),
+                                      TransactionCardSkeleton(),
+                                      SizedBox(height: 12),
+                                      TransactionCardSkeleton(),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            )
+                          : txMaps.isEmpty
                           ? ListView(
                               physics: const AlwaysScrollableScrollPhysics(
                                 parent: BouncingScrollPhysics(),

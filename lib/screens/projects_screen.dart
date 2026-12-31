@@ -7,6 +7,7 @@ import '../services/supabase_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/custom_header.dart';
 import '../widgets/project_card.dart';
+import '../widgets/skeleton_loading.dart';
 import '../widgets/project_filter_sheet.dart';
 import 'create_project_screen.dart';
 
@@ -369,7 +370,28 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
               child: RefreshIndicator(
                 color: AppColor.primary,
                 onRefresh: appState.refreshBusinessData,
-                child: filteredProjects.isEmpty
+                child:
+                    appState.isLoadingBusinessData && filteredProjects.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(
+                          parent: BouncingScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.only(bottom: 20),
+                        children: const [
+                          SkeletonLoading(
+                            child: Column(
+                              children: [
+                                ListCardSkeleton(showChevron: true),
+                                SizedBox(height: 18),
+                                ListCardSkeleton(showChevron: true),
+                                SizedBox(height: 18),
+                                ListCardSkeleton(showChevron: true),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : filteredProjects.isEmpty
                     ? ListView(
                         children: const [
                           SizedBox(height: 120),
