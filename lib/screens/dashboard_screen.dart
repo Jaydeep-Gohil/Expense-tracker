@@ -15,6 +15,7 @@ import '../widgets/custome_graph.dart';
 import '../widgets/dashboard_drawer.dart';
 import '../widgets/skeleton_loading.dart';
 import '../widgets/transaction_card.dart';
+import 'all_transactions_screen.dart';
 import 'business_settings_screen.dart';
 import 'parties_screen.dart';
 import 'projects_screen.dart';
@@ -66,6 +67,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const AddBusinessScreen()),
+    );
+  }
+
+  void _openAllTransactions() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AllTransactionsScreen()),
     );
   }
 
@@ -316,19 +324,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Recent Transactions',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                          color: BrandColor.brand1,
+                  InkWell(
+                    onTap: _openAllTransactions,
+                    borderRadius: BorderRadius.circular(8),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Recent Transactions',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: BrandColor.brand1,
+                          ),
                         ),
-                      ),
-                      const Icon(Icons.chevron_right, color: BrandColor.brand1),
-                    ],
+                        Icon(Icons.chevron_right, color: BrandColor.brand1),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 14),
                   Expanded(

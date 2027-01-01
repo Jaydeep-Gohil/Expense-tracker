@@ -7,6 +7,9 @@ import '../widgets/account_card.dart';
 import '../widgets/back_record_button_bar.dart';
 import '../widgets/labeled_dropdown_field.dart';
 import 'add_account_screen.dart';
+import 'create_category_screen.dart';
+import 'create_party_screen.dart';
+import 'create_project_screen.dart';
 import '../widgets/fixed_form_scaffold.dart';
 
 class RecordTransactionStep2Screen extends StatefulWidget {
@@ -37,6 +40,58 @@ class _RecordTransactionStep2ScreenState
   String selectedProjectId = 'none';
   String selectedCategoryId = 'none';
   bool isSaving = false;
+
+  Future<void> _createParty() async {
+    final beforeIds = AppScope.read(context).parties.map((p) => p.id).toSet();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CreatePartyScreen()),
+    );
+    if (!mounted) return;
+    final created = AppScope.read(
+      context,
+    ).parties.where((p) => !beforeIds.contains(p.id)).toList();
+    if (created.isNotEmpty) {
+      setState(() => selectedPartyId = created.first.id);
+    }
+  }
+
+  Future<void> _createProject() async {
+    final beforeIds = AppScope.read(context).projects.map((p) => p.id).toSet();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CreateProjectScreen()),
+    );
+    if (!mounted) return;
+    final created = AppScope.read(
+      context,
+    ).projects.where((p) => !beforeIds.contains(p.id)).toList();
+    if (created.isNotEmpty) {
+      setState(() => selectedProjectId = created.first.id);
+    }
+  }
+
+  Future<void> _createCategory() async {
+    final beforeIds = AppScope.read(
+      context,
+    ).categories.map((c) => c.id).toSet();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const CreateCategoryScreen()),
+    );
+    if (!mounted) return;
+    final created = AppScope.read(context).categories
+        .where(
+          (c) =>
+              !beforeIds.contains(c.id) &&
+              (c.kind == 'both' ||
+                  (widget.isIncome ? c.kind == 'income' : c.kind == 'expense')),
+        )
+        .toList();
+    if (created.isNotEmpty) {
+      setState(() => selectedCategoryId = created.first.id);
+    }
+  }
 
   Future<void> submitTransaction(AppState appState) async {
     FocusScope.of(context).unfocus();
@@ -281,6 +336,8 @@ class _RecordTransactionStep2ScreenState
                 onChanged: (value) => setState(
                   () => selectedPartyId = partyByLabel[value] ?? 'none',
                 ),
+                createLabel: appState.canWrite ? 'Create Party' : null,
+                onCreate: appState.canWrite ? _createParty : null,
               ),
 
               const SizedBox(height: 16),
@@ -293,6 +350,8 @@ class _RecordTransactionStep2ScreenState
                 onChanged: (value) => setState(
                   () => selectedProjectId = projectByLabel[value] ?? 'none',
                 ),
+                createLabel: appState.canWrite ? 'Create Project' : null,
+                onCreate: appState.canWrite ? _createProject : null,
               ),
 
               const SizedBox(height: 16),
@@ -305,6 +364,8 @@ class _RecordTransactionStep2ScreenState
                 onChanged: (value) => setState(
                   () => selectedCategoryId = categoryByLabel[value] ?? 'none',
                 ),
+                createLabel: appState.canWrite ? 'Create Category' : null,
+                onCreate: appState.canWrite ? _createCategory : null,
               ),
 
               const Spacer(flex: 4),

@@ -2,9 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../constants/color.dart';
 
-// Animated grey placeholder shown while data is loading (like the
-// grey boxes YouTube shows before a video loads). Placeholders match
-//the real cards' sizes so there is no layout jump when data arrives.
 class SkeletonLoading extends StatefulWidget {
   final Widget child;
 
@@ -65,7 +62,7 @@ class SkeletonTheme extends InheritedWidget {
   bool updateShouldNotify(SkeletonTheme oldWidget) => color != oldWidget.color;
 }
 
-/// One grey shimmering box (rectangle, pill or circle).
+// One grey shimmering box (rectangle, pill or circle).
 class SkeletonBox extends StatelessWidget {
   final double? width;
   final double? height;
@@ -104,6 +101,173 @@ class SkeletonBox extends StatelessWidget {
         color: SkeletonTheme.of(context),
         shape: circular ? BoxShape.circle : BoxShape.rectangle,
         borderRadius: circular ? null : borderRadius,
+      ),
+    );
+  }
+}
+
+// Skeleton matching the dashboard header area shown on cold start
+// while businesses/profile are still loading: business row, total
+// balance lines, and the chart box — at the real dashboard's sizes.
+class DashboardHeaderSkeleton extends StatelessWidget {
+  const DashboardHeaderSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const SkeletonBox.circle(size: 48),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox.line(width: 130, height: 18),
+                    const SizedBox(height: 5),
+                    SkeletonBox.line(width: 36, height: 12),
+                  ],
+                ),
+              ),
+              const SkeletonBox.circle(size: 28),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // "Total Balance" label + amount
+          SkeletonBox.line(width: 84, height: 13),
+          const SizedBox(height: 8),
+          SkeletonBox.line(width: 150, height: 30, radius: 8),
+          const SizedBox(height: 14),
+          // Chart box (same size as CustomeGraph)
+          Container(
+            width: double.infinity,
+            height: 160,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Gray_palette.gray1,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Gray_palette.gray3),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                const SizedBox(height: 12),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (final h in [70.0, 95.0, 55.0, 110.0, 80.0])
+                        Container(
+                          width: 20,
+                          height: h,
+                          decoration: BoxDecoration(
+                            color: SkeletonTheme.of(context),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SkeletonBox.line(width: 220, height: 11),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Full dashboard-shaped skeleton shown on cold start while the
+// profile/businesses load: header, Income/Expense buttons, and
+// recent-transaction cards — same layout as the real dashboard.
+class DashboardSkeletonBody extends StatelessWidget {
+  const DashboardSkeletonBody({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SkeletonLoading(
+      child: ColoredBox(
+        color: BrandColor.brand1,
+        child: Column(
+          children: [
+            const DashboardHeaderSkeleton(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: BrandColor.brand6.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Container(
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: BrandColor.brand11.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        SkeletonBox.line(width: 150, height: 18),
+                        SkeletonBox.line(width: 20, height: 20, radius: 6),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    const Expanded(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            TransactionCardSkeleton(),
+                            SizedBox(height: 12),
+                            TransactionCardSkeleton(),
+                            SizedBox(height: 12),
+                            TransactionCardSkeleton(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

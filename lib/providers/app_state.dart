@@ -153,6 +153,17 @@ class AppState extends ChangeNotifier {
   Future<void>? _initialLoadFuture;
   String? _initialLoadUserId;
 
+  /// Waits for the first auth event so the restored session (if any)
+  /// is known before the first frame. This prevents the Login screen
+  /// from ever being built for an already signed-in user on reopen.
+  Future<void> waitForInitialSession() async {
+    try {
+      await _auth.authStateChanges.first;
+    } catch (_) {
+      // No session / stream error: fall through to signed-out handling.
+    }
+  }
+
   void startListeningAuth() {
     _authSub?.cancel();
     _authSub = _auth.authStateChanges.listen(
@@ -168,7 +179,8 @@ class AppState extends ChangeNotifier {
           _initialLoadFuture = null;
           _clearState();
           notifyListeners();
-        } else if (data.event == AuthChangeEvent.signedIn) {
+        } else if (data.event == AuthChangeEvent.signedIn ||
+            data.event == AuthChangeEvent.initialSession) {
           authLinkError = null;
           unawaited(_loadInitialDataOnce());
         }
@@ -178,7 +190,6 @@ class AppState extends ChangeNotifier {
         notifyListeners();
       },
     );
-    unawaited(_loadInitialDataOnce());
   }
 
   Future<void> _loadInitialDataOnce() {
@@ -552,6 +563,13 @@ class AppState extends ChangeNotifier {
   }
 
   // Transaction Mutations
+  Future<List<TransactionRecord>> fetchAllTransactions({
+    required String businessId,
+    int limit = 100,
+  }) {
+    return _repo.fetchTransactions(businessId, limit: limit);
+  }
+
   Future<TransactionRecord> createTransaction({
     required bool isIncome,
     required double amount,

@@ -1,5 +1,6 @@
 import 'package:expense_tracker/constants/color.dart';
 import 'package:expense_tracker/providers/app_state.dart';
+import 'package:expense_tracker/widgets/skeleton_loading.dart';
 import 'package:expense_tracker/screens/add_business_screen.dart';
 import 'package:expense_tracker/screens/dashboard_screen.dart';
 import 'package:expense_tracker/screens/login_screen.dart';
@@ -25,16 +26,22 @@ Future<void> main() async {
     );
   }
 
-  await Supabase.initialize(
-    url: supabaseUrl,
-    publishableKey: supabaseKey,
-  );
+  await Supabase.initialize(url: supabaseUrl, publishableKey: supabaseKey);
 
-  runApp(const ExpenseTrackerApp());
+  // Wait until Supabase has restored any persisted session before the
+  // first frame, so a signed-in user on reopen goes straight to the
+  // Dashboard and never sees the Login screen flash for ~1 second.
+  final startupState = AppState();
+  await startupState.waitForInitialSession();
+  startupState.startListeningAuth();
+
+  runApp(ExpenseTrackerApp(initialState: startupState));
 }
 
 class ExpenseTrackerApp extends StatefulWidget {
-  const ExpenseTrackerApp({super.key});
+  final AppState? initialState;
+
+  const ExpenseTrackerApp({super.key, this.initialState});
 
   @override
   State<ExpenseTrackerApp> createState() => _ExpenseTrackerAppState();
@@ -51,7 +58,7 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
   @override
   void initState() {
     super.initState();
-    _appState = AppState()..startListeningAuth();
+    _appState = widget.initialState ?? (AppState()..startListeningAuth());
     _wasAuthenticated = _appState.isAuthenticated;
     _wasRecovery = _appState.isPasswordRecovery;
     _appState.addListener(_handleAuthNavigation);
@@ -106,8 +113,15 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
   }
 }
 
-class _AuthGate extends StatelessWidget {
+class _AuthGate extends StatefulWidget {
   const _AuthGate();
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  bool _hasShownLogin = false;
 
   @override
   Widget build(BuildContext context) {
@@ -118,15 +132,26 @@ class _AuthGate extends StatelessWidget {
     }
 
     if (!appState.isAuthenticated) {
+      _hasShownLogin = true;
       return const LoginScreen();
     }
 
     if (appState.isInitializing) {
+      // Until businesses are known, keep the current screen instead of
+      // flashing a new one:
+      // - Manual login in progress → stay on Login (button spinner).
+      // - Cold start with a restored session → spinner, NEVER Login.
+      if (appState.businesses.isNotEmpty) {
+        return const DashboardScreen();
+      }
+      if (_hasShownLogin) {
+        return const LoginScreen();
+      }
+      // Cold start with a restored session: show the dashboard-shaped
+      // skeleton instead of a blank white spinner screen.
       return const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(
-          child: CircularProgressIndicator(color: BrandColor.brand1),
-        ),
+        backgroundColor: BrandColor.brand1,
+        body: SafeArea(bottom: false, child: DashboardSkeletonBody()),
       );
     }
 
